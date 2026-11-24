@@ -1,0 +1,202 @@
+[
+  {
+    "view": 0,
+    "name": "CARRIER LAUNCH",
+    "bank": 130,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 1,
+    "name": "PALM COAST",
+    "bank": 131,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 2,
+    "name": "COASTAL LANDING",
+    "bank": 132,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 3,
+    "name": "DENSE FOREST",
+    "bank": 133,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 4,
+    "name": "GOLDEN SUNRISE",
+    "bank": 134,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 5,
+    "name": "DESERT BADLANDS",
+    "bank": 135,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 6,
+    "name": "DRY PLAINS",
+    "bank": 136,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 7,
+    "name": "CANYON RUN",
+    "bank": 137,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 8,
+    "name": "VOLCANIC FIELDS",
+    "bank": 138,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 9,
+    "name": "EVENING PEAKS",
+    "bank": 139,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 10,
+    "name": "TWILIGHT REFUEL",
+    "bank": 140,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 11,
+    "name": "GOLDEN HORIZON",
+    "bank": 141,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 12,
+    "name": "STORM FRONT",
+    "bank": 142,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 13,
+    "name": "MIDNIGHT FLIGHT",
+    "bank": 143,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 14,
+    "name": "RED DAWN",
+    "bank": 144,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 15,
+    "name": "ROCK PILLARS",
+    "bank": 145,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 16,
+    "name": "ARCTIC TUNDRA",
+    "bank": 146,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 17,
+    "name": "ARCTIC PEAKS",
+    "bank": 147,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 18,
+    "name": "DAWN REFUEL",
+    "bank": 148,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 19,
+    "name": "BLUE SKY PEAKS",
+    "bank": 149,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 20,
+    "name": "SUNSET FLIGHT",
+    "bank": 150,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 21,
+    "name": "FINAL STRONGHOLD",
+    "bank": 151,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 22,
+    "name": "CARRIER LANDING",
+    "bank": 152,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 23,
+    "name": "OPEN OCEAN",
+    "bank": 153,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  },
+  {
+    "view": 24,
+    "name": "CARRIER OPERATIONS",
+    "bank": 154,
+    "steps": 16,
+    "tiles": 218,
+    "shared_atlas": true
+  }
+]

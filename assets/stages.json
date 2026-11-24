@@ -1,0 +1,4877 @@
+[
+  {
+    "stage": 1,
+    "name": "CARRIER LAUNCH",
+    "kind": "carrier",
+    "angle": 0,
+    "bank": 3,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 176,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 1,
+    "name": "CARRIER LAUNCH",
+    "kind": "carrier",
+    "angle": 1,
+    "bank": 4,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 148,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 176,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 1,
+    "name": "CARRIER LAUNCH",
+    "kind": "carrier",
+    "angle": 2,
+    "bank": 5,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 2,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 152,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 176,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 1,
+    "name": "CARRIER LAUNCH",
+    "kind": "carrier",
+    "angle": 3,
+    "bank": 6,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 138,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 176,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 1,
+    "name": "CARRIER LAUNCH",
+    "kind": "carrier",
+    "angle": 4,
+    "bank": 7,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 2,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 135,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 176,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 2,
+    "name": "PALM COAST",
+    "kind": "coast",
+    "angle": 0,
+    "bank": 8,
+    "tiles": 218,
+    "palette": [
+      [
+        20,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        3,
+        16,
+        26
+      ],
+      [
+        3,
+        15,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 177,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 2,
+    "name": "PALM COAST",
+    "kind": "coast",
+    "angle": 1,
+    "bank": 9,
+    "tiles": 218,
+    "palette": [
+      [
+        20,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        3,
+        16,
+        26
+      ],
+      [
+        3,
+        15,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 80,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 177,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 2,
+    "name": "PALM COAST",
+    "kind": "coast",
+    "angle": 2,
+    "bank": 10,
+    "tiles": 218,
+    "palette": [
+      [
+        20,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        3,
+        16,
+        26
+      ],
+      [
+        3,
+        15,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 93,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 177,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 2,
+    "name": "PALM COAST",
+    "kind": "coast",
+    "angle": 3,
+    "bank": 11,
+    "tiles": 218,
+    "palette": [
+      [
+        20,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        3,
+        16,
+        26
+      ],
+      [
+        3,
+        15,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 70,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 177,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 2,
+    "name": "PALM COAST",
+    "kind": "coast",
+    "angle": 4,
+    "bank": 12,
+    "tiles": 218,
+    "palette": [
+      [
+        20,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        3,
+        16,
+        26
+      ],
+      [
+        3,
+        15,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 77,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 177,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 3,
+    "name": "COASTAL LANDING",
+    "kind": "runway",
+    "angle": 0,
+    "bank": 13,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        9,
+        23,
+        7
+      ],
+      [
+        6,
+        8,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 178,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 3,
+    "name": "COASTAL LANDING",
+    "kind": "runway",
+    "angle": 1,
+    "bank": 14,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        9,
+        23,
+        7
+      ],
+      [
+        6,
+        8,
+        10
+      ]
+    ],
+    "animation_frames": 2,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 114,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 178,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 3,
+    "name": "COASTAL LANDING",
+    "kind": "runway",
+    "angle": 2,
+    "bank": 15,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        9,
+        23,
+        7
+      ],
+      [
+        6,
+        8,
+        10
+      ]
+    ],
+    "animation_frames": 2,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 129,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 178,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 3,
+    "name": "COASTAL LANDING",
+    "kind": "runway",
+    "angle": 3,
+    "bank": 16,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        9,
+        23,
+        7
+      ],
+      [
+        6,
+        8,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 186,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 178,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 3,
+    "name": "COASTAL LANDING",
+    "kind": "runway",
+    "angle": 4,
+    "bank": 17,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        9,
+        23,
+        7
+      ],
+      [
+        6,
+        8,
+        10
+      ]
+    ],
+    "animation_frames": 2,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 120,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 178,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 4,
+    "name": "DENSE FOREST",
+    "kind": "forest",
+    "angle": 0,
+    "bank": 18,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        27,
+        29
+      ],
+      [
+        29,
+        31,
+        25
+      ],
+      [
+        3,
+        13,
+        5
+      ],
+      [
+        1,
+        6,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 179,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 4,
+    "name": "DENSE FOREST",
+    "kind": "forest",
+    "angle": 1,
+    "bank": 19,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        27,
+        29
+      ],
+      [
+        29,
+        31,
+        25
+      ],
+      [
+        3,
+        13,
+        5
+      ],
+      [
+        1,
+        6,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 104,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 179,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 4,
+    "name": "DENSE FOREST",
+    "kind": "forest",
+    "angle": 2,
+    "bank": 20,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        27,
+        29
+      ],
+      [
+        29,
+        31,
+        25
+      ],
+      [
+        3,
+        13,
+        5
+      ],
+      [
+        1,
+        6,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 115,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 179,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 4,
+    "name": "DENSE FOREST",
+    "kind": "forest",
+    "angle": 3,
+    "bank": 21,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        27,
+        29
+      ],
+      [
+        29,
+        31,
+        25
+      ],
+      [
+        3,
+        13,
+        5
+      ],
+      [
+        1,
+        6,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 84,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 179,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 4,
+    "name": "DENSE FOREST",
+    "kind": "forest",
+    "angle": 4,
+    "bank": 22,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        27,
+        29
+      ],
+      [
+        29,
+        31,
+        25
+      ],
+      [
+        3,
+        13,
+        5
+      ],
+      [
+        1,
+        6,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 102,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 179,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 5,
+    "name": "GOLDEN SUNRISE",
+    "kind": "sunrise",
+    "angle": 0,
+    "bank": 23,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        28,
+        6
+      ],
+      [
+        31,
+        31,
+        22
+      ],
+      [
+        17,
+        10,
+        16
+      ],
+      [
+        9,
+        5,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 180,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 5,
+    "name": "GOLDEN SUNRISE",
+    "kind": "sunrise",
+    "angle": 1,
+    "bank": 24,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        28,
+        6
+      ],
+      [
+        31,
+        31,
+        22
+      ],
+      [
+        17,
+        10,
+        16
+      ],
+      [
+        9,
+        5,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 65,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 180,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 5,
+    "name": "GOLDEN SUNRISE",
+    "kind": "sunrise",
+    "angle": 2,
+    "bank": 25,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        28,
+        6
+      ],
+      [
+        31,
+        31,
+        22
+      ],
+      [
+        17,
+        10,
+        16
+      ],
+      [
+        9,
+        5,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 91,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 180,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 5,
+    "name": "GOLDEN SUNRISE",
+    "kind": "sunrise",
+    "angle": 3,
+    "bank": 26,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        28,
+        6
+      ],
+      [
+        31,
+        31,
+        22
+      ],
+      [
+        17,
+        10,
+        16
+      ],
+      [
+        9,
+        5,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 62,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 180,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 5,
+    "name": "GOLDEN SUNRISE",
+    "kind": "sunrise",
+    "angle": 4,
+    "bank": 27,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        28,
+        6
+      ],
+      [
+        31,
+        31,
+        22
+      ],
+      [
+        17,
+        10,
+        16
+      ],
+      [
+        9,
+        5,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 62,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 180,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 6,
+    "name": "DESERT BADLANDS",
+    "kind": "desert",
+    "angle": 0,
+    "bank": 28,
+    "tiles": 218,
+    "palette": [
+      [
+        30,
+        26,
+        17
+      ],
+      [
+        31,
+        30,
+        23
+      ],
+      [
+        25,
+        17,
+        7
+      ],
+      [
+        14,
+        7,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 181,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 6,
+    "name": "DESERT BADLANDS",
+    "kind": "desert",
+    "angle": 1,
+    "bank": 29,
+    "tiles": 218,
+    "palette": [
+      [
+        30,
+        26,
+        17
+      ],
+      [
+        31,
+        30,
+        23
+      ],
+      [
+        25,
+        17,
+        7
+      ],
+      [
+        14,
+        7,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 109,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 181,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 6,
+    "name": "DESERT BADLANDS",
+    "kind": "desert",
+    "angle": 2,
+    "bank": 30,
+    "tiles": 218,
+    "palette": [
+      [
+        30,
+        26,
+        17
+      ],
+      [
+        31,
+        30,
+        23
+      ],
+      [
+        25,
+        17,
+        7
+      ],
+      [
+        14,
+        7,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 100,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 181,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 6,
+    "name": "DESERT BADLANDS",
+    "kind": "desert",
+    "angle": 3,
+    "bank": 31,
+    "tiles": 218,
+    "palette": [
+      [
+        30,
+        26,
+        17
+      ],
+      [
+        31,
+        30,
+        23
+      ],
+      [
+        25,
+        17,
+        7
+      ],
+      [
+        14,
+        7,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 93,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 181,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 6,
+    "name": "DESERT BADLANDS",
+    "kind": "desert",
+    "angle": 4,
+    "bank": 32,
+    "tiles": 218,
+    "palette": [
+      [
+        30,
+        26,
+        17
+      ],
+      [
+        31,
+        30,
+        23
+      ],
+      [
+        25,
+        17,
+        7
+      ],
+      [
+        14,
+        7,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 91,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 181,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 7,
+    "name": "DRY PLAINS",
+    "kind": "plains",
+    "angle": 0,
+    "bank": 33,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        26,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        22,
+        19,
+        9
+      ],
+      [
+        12,
+        12,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 182,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 7,
+    "name": "DRY PLAINS",
+    "kind": "plains",
+    "angle": 1,
+    "bank": 34,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        26,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        22,
+        19,
+        9
+      ],
+      [
+        12,
+        12,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 93,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 182,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 7,
+    "name": "DRY PLAINS",
+    "kind": "plains",
+    "angle": 2,
+    "bank": 35,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        26,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        22,
+        19,
+        9
+      ],
+      [
+        12,
+        12,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 97,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 182,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 7,
+    "name": "DRY PLAINS",
+    "kind": "plains",
+    "angle": 3,
+    "bank": 36,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        26,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        22,
+        19,
+        9
+      ],
+      [
+        12,
+        12,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 82,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 182,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 7,
+    "name": "DRY PLAINS",
+    "kind": "plains",
+    "angle": 4,
+    "bank": 37,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        26,
+        31
+      ],
+      [
+        31,
+        31,
+        29
+      ],
+      [
+        22,
+        19,
+        9
+      ],
+      [
+        12,
+        12,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 82,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 182,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 8,
+    "name": "CANYON RUN",
+    "kind": "canyon",
+    "angle": 0,
+    "bank": 38,
+    "tiles": 218,
+    "palette": [
+      [
+        17,
+        26,
+        31
+      ],
+      [
+        30,
+        23,
+        13
+      ],
+      [
+        21,
+        13,
+        6
+      ],
+      [
+        11,
+        5,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 100,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 183,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 8,
+    "name": "CANYON RUN",
+    "kind": "canyon",
+    "angle": 1,
+    "bank": 39,
+    "tiles": 218,
+    "palette": [
+      [
+        17,
+        26,
+        31
+      ],
+      [
+        30,
+        23,
+        13
+      ],
+      [
+        21,
+        13,
+        6
+      ],
+      [
+        11,
+        5,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 385,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 183,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 8,
+    "name": "CANYON RUN",
+    "kind": "canyon",
+    "angle": 2,
+    "bank": 40,
+    "tiles": 218,
+    "palette": [
+      [
+        17,
+        26,
+        31
+      ],
+      [
+        30,
+        23,
+        13
+      ],
+      [
+        21,
+        13,
+        6
+      ],
+      [
+        11,
+        5,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 487,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 183,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 8,
+    "name": "CANYON RUN",
+    "kind": "canyon",
+    "angle": 3,
+    "bank": 41,
+    "tiles": 218,
+    "palette": [
+      [
+        17,
+        26,
+        31
+      ],
+      [
+        30,
+        23,
+        13
+      ],
+      [
+        21,
+        13,
+        6
+      ],
+      [
+        11,
+        5,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 364,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 183,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 8,
+    "name": "CANYON RUN",
+    "kind": "canyon",
+    "angle": 4,
+    "bank": 42,
+    "tiles": 218,
+    "palette": [
+      [
+        17,
+        26,
+        31
+      ],
+      [
+        30,
+        23,
+        13
+      ],
+      [
+        21,
+        13,
+        6
+      ],
+      [
+        11,
+        5,
+        3
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 486,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 183,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 9,
+    "name": "VOLCANIC FIELDS",
+    "kind": "volcano",
+    "angle": 0,
+    "bank": 43,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        12,
+        11
+      ],
+      [
+        31,
+        24,
+        4
+      ],
+      [
+        25,
+        3,
+        2
+      ],
+      [
+        6,
+        3,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 184,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 9,
+    "name": "VOLCANIC FIELDS",
+    "kind": "volcano",
+    "angle": 1,
+    "bank": 44,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        12,
+        11
+      ],
+      [
+        31,
+        24,
+        4
+      ],
+      [
+        25,
+        3,
+        2
+      ],
+      [
+        6,
+        3,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 133,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 184,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 9,
+    "name": "VOLCANIC FIELDS",
+    "kind": "volcano",
+    "angle": 2,
+    "bank": 45,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        12,
+        11
+      ],
+      [
+        31,
+        24,
+        4
+      ],
+      [
+        25,
+        3,
+        2
+      ],
+      [
+        6,
+        3,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 144,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 184,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 9,
+    "name": "VOLCANIC FIELDS",
+    "kind": "volcano",
+    "angle": 3,
+    "bank": 46,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        12,
+        11
+      ],
+      [
+        31,
+        24,
+        4
+      ],
+      [
+        25,
+        3,
+        2
+      ],
+      [
+        6,
+        3,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 128,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 184,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 9,
+    "name": "VOLCANIC FIELDS",
+    "kind": "volcano",
+    "angle": 4,
+    "bank": 47,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        12,
+        11
+      ],
+      [
+        31,
+        24,
+        4
+      ],
+      [
+        25,
+        3,
+        2
+      ],
+      [
+        6,
+        3,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 122,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 184,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 10,
+    "name": "EVENING PEAKS",
+    "kind": "mountains",
+    "angle": 0,
+    "bank": 48,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        17,
+        5
+      ],
+      [
+        31,
+        28,
+        17
+      ],
+      [
+        16,
+        10,
+        16
+      ],
+      [
+        8,
+        6,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 185,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 10,
+    "name": "EVENING PEAKS",
+    "kind": "mountains",
+    "angle": 1,
+    "bank": 49,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        17,
+        5
+      ],
+      [
+        31,
+        28,
+        17
+      ],
+      [
+        16,
+        10,
+        16
+      ],
+      [
+        8,
+        6,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 59,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 185,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 10,
+    "name": "EVENING PEAKS",
+    "kind": "mountains",
+    "angle": 2,
+    "bank": 50,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        17,
+        5
+      ],
+      [
+        31,
+        28,
+        17
+      ],
+      [
+        16,
+        10,
+        16
+      ],
+      [
+        8,
+        6,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 87,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 185,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 10,
+    "name": "EVENING PEAKS",
+    "kind": "mountains",
+    "angle": 3,
+    "bank": 51,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        17,
+        5
+      ],
+      [
+        31,
+        28,
+        17
+      ],
+      [
+        16,
+        10,
+        16
+      ],
+      [
+        8,
+        6,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 61,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 185,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 10,
+    "name": "EVENING PEAKS",
+    "kind": "mountains",
+    "angle": 4,
+    "bank": 52,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        17,
+        5
+      ],
+      [
+        31,
+        28,
+        17
+      ],
+      [
+        16,
+        10,
+        16
+      ],
+      [
+        8,
+        6,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 67,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 185,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 11,
+    "name": "TWILIGHT REFUEL",
+    "kind": "refuel",
+    "angle": 0,
+    "bank": 53,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        10,
+        25
+      ],
+      [
+        29,
+        23,
+        31
+      ],
+      [
+        8,
+        7,
+        18
+      ],
+      [
+        2,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 186,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 11,
+    "name": "TWILIGHT REFUEL",
+    "kind": "refuel",
+    "angle": 1,
+    "bank": 54,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        10,
+        25
+      ],
+      [
+        29,
+        23,
+        31
+      ],
+      [
+        8,
+        7,
+        18
+      ],
+      [
+        2,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 50,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 186,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 11,
+    "name": "TWILIGHT REFUEL",
+    "kind": "refuel",
+    "angle": 2,
+    "bank": 55,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        10,
+        25
+      ],
+      [
+        29,
+        23,
+        31
+      ],
+      [
+        8,
+        7,
+        18
+      ],
+      [
+        2,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 75,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 186,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 11,
+    "name": "TWILIGHT REFUEL",
+    "kind": "refuel",
+    "angle": 3,
+    "bank": 56,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        10,
+        25
+      ],
+      [
+        29,
+        23,
+        31
+      ],
+      [
+        8,
+        7,
+        18
+      ],
+      [
+        2,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 41,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 186,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 11,
+    "name": "TWILIGHT REFUEL",
+    "kind": "refuel",
+    "angle": 4,
+    "bank": 57,
+    "tiles": 218,
+    "palette": [
+      [
+        16,
+        10,
+        25
+      ],
+      [
+        29,
+        23,
+        31
+      ],
+      [
+        8,
+        7,
+        18
+      ],
+      [
+        2,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 59,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 186,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 12,
+    "name": "GOLDEN HORIZON",
+    "kind": "cloudsea",
+    "angle": 0,
+    "bank": 58,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        25,
+        31
+      ],
+      [
+        31,
+        30,
+        18
+      ],
+      [
+        22,
+        18,
+        10
+      ],
+      [
+        13,
+        12,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 187,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 12,
+    "name": "GOLDEN HORIZON",
+    "kind": "cloudsea",
+    "angle": 1,
+    "bank": 59,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        25,
+        31
+      ],
+      [
+        31,
+        30,
+        18
+      ],
+      [
+        22,
+        18,
+        10
+      ],
+      [
+        13,
+        12,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 73,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 187,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 12,
+    "name": "GOLDEN HORIZON",
+    "kind": "cloudsea",
+    "angle": 2,
+    "bank": 60,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        25,
+        31
+      ],
+      [
+        31,
+        30,
+        18
+      ],
+      [
+        22,
+        18,
+        10
+      ],
+      [
+        13,
+        12,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 100,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 187,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 12,
+    "name": "GOLDEN HORIZON",
+    "kind": "cloudsea",
+    "angle": 3,
+    "bank": 61,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        25,
+        31
+      ],
+      [
+        31,
+        30,
+        18
+      ],
+      [
+        22,
+        18,
+        10
+      ],
+      [
+        13,
+        12,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 72,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 187,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 12,
+    "name": "GOLDEN HORIZON",
+    "kind": "cloudsea",
+    "angle": 4,
+    "bank": 62,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        25,
+        31
+      ],
+      [
+        31,
+        30,
+        18
+      ],
+      [
+        22,
+        18,
+        10
+      ],
+      [
+        13,
+        12,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 87,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 187,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 13,
+    "name": "STORM FRONT",
+    "kind": "storm",
+    "angle": 0,
+    "bank": 63,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        19,
+        21
+      ],
+      [
+        12,
+        14,
+        17
+      ],
+      [
+        7,
+        9,
+        13
+      ],
+      [
+        3,
+        4,
+        7
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 188,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 13,
+    "name": "STORM FRONT",
+    "kind": "storm",
+    "angle": 1,
+    "bank": 64,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        19,
+        21
+      ],
+      [
+        12,
+        14,
+        17
+      ],
+      [
+        7,
+        9,
+        13
+      ],
+      [
+        3,
+        4,
+        7
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 70,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 188,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 13,
+    "name": "STORM FRONT",
+    "kind": "storm",
+    "angle": 2,
+    "bank": 65,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        19,
+        21
+      ],
+      [
+        12,
+        14,
+        17
+      ],
+      [
+        7,
+        9,
+        13
+      ],
+      [
+        3,
+        4,
+        7
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 106,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 188,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 13,
+    "name": "STORM FRONT",
+    "kind": "storm",
+    "angle": 3,
+    "bank": 66,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        19,
+        21
+      ],
+      [
+        12,
+        14,
+        17
+      ],
+      [
+        7,
+        9,
+        13
+      ],
+      [
+        3,
+        4,
+        7
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 70,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 188,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 13,
+    "name": "STORM FRONT",
+    "kind": "storm",
+    "angle": 4,
+    "bank": 67,
+    "tiles": 218,
+    "palette": [
+      [
+        18,
+        19,
+        21
+      ],
+      [
+        12,
+        14,
+        17
+      ],
+      [
+        7,
+        9,
+        13
+      ],
+      [
+        3,
+        4,
+        7
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 89,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 188,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 14,
+    "name": "MIDNIGHT FLIGHT",
+    "kind": "night",
+    "angle": 0,
+    "bank": 68,
+    "tiles": 218,
+    "palette": [
+      [
+        1,
+        2,
+        9
+      ],
+      [
+        19,
+        22,
+        31
+      ],
+      [
+        4,
+        6,
+        15
+      ],
+      [
+        10,
+        12,
+        22
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 189,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 14,
+    "name": "MIDNIGHT FLIGHT",
+    "kind": "night",
+    "angle": 1,
+    "bank": 69,
+    "tiles": 218,
+    "palette": [
+      [
+        1,
+        2,
+        9
+      ],
+      [
+        19,
+        22,
+        31
+      ],
+      [
+        4,
+        6,
+        15
+      ],
+      [
+        10,
+        12,
+        22
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 23,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 189,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 14,
+    "name": "MIDNIGHT FLIGHT",
+    "kind": "night",
+    "angle": 2,
+    "bank": 70,
+    "tiles": 218,
+    "palette": [
+      [
+        1,
+        2,
+        9
+      ],
+      [
+        19,
+        22,
+        31
+      ],
+      [
+        4,
+        6,
+        15
+      ],
+      [
+        10,
+        12,
+        22
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 40,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 189,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 14,
+    "name": "MIDNIGHT FLIGHT",
+    "kind": "night",
+    "angle": 3,
+    "bank": 71,
+    "tiles": 218,
+    "palette": [
+      [
+        1,
+        2,
+        9
+      ],
+      [
+        19,
+        22,
+        31
+      ],
+      [
+        4,
+        6,
+        15
+      ],
+      [
+        10,
+        12,
+        22
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 24,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 189,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 14,
+    "name": "MIDNIGHT FLIGHT",
+    "kind": "night",
+    "angle": 4,
+    "bank": 72,
+    "tiles": 218,
+    "palette": [
+      [
+        1,
+        2,
+        9
+      ],
+      [
+        19,
+        22,
+        31
+      ],
+      [
+        4,
+        6,
+        15
+      ],
+      [
+        10,
+        12,
+        22
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 24,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 189,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 15,
+    "name": "RED DAWN",
+    "kind": "dawn",
+    "angle": 0,
+    "bank": 73,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        3,
+        5
+      ],
+      [
+        31,
+        27,
+        13
+      ],
+      [
+        16,
+        5,
+        11
+      ],
+      [
+        5,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 190,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 15,
+    "name": "RED DAWN",
+    "kind": "dawn",
+    "angle": 1,
+    "bank": 74,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        3,
+        5
+      ],
+      [
+        31,
+        27,
+        13
+      ],
+      [
+        16,
+        5,
+        11
+      ],
+      [
+        5,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 65,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 190,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 15,
+    "name": "RED DAWN",
+    "kind": "dawn",
+    "angle": 2,
+    "bank": 75,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        3,
+        5
+      ],
+      [
+        31,
+        27,
+        13
+      ],
+      [
+        16,
+        5,
+        11
+      ],
+      [
+        5,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 91,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 190,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 15,
+    "name": "RED DAWN",
+    "kind": "dawn",
+    "angle": 3,
+    "bank": 76,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        3,
+        5
+      ],
+      [
+        31,
+        27,
+        13
+      ],
+      [
+        16,
+        5,
+        11
+      ],
+      [
+        5,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 62,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 190,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 15,
+    "name": "RED DAWN",
+    "kind": "dawn",
+    "angle": 4,
+    "bank": 77,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        3,
+        5
+      ],
+      [
+        31,
+        27,
+        13
+      ],
+      [
+        16,
+        5,
+        11
+      ],
+      [
+        5,
+        3,
+        9
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 62,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 190,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 16,
+    "name": "ROCK PILLARS",
+    "kind": "pillars",
+    "angle": 0,
+    "bank": 78,
+    "tiles": 218,
+    "palette": [
+      [
+        21,
+        25,
+        28
+      ],
+      [
+        31,
+        25,
+        15
+      ],
+      [
+        22,
+        14,
+        7
+      ],
+      [
+        11,
+        6,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 110,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 191,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 16,
+    "name": "ROCK PILLARS",
+    "kind": "pillars",
+    "angle": 1,
+    "bank": 79,
+    "tiles": 218,
+    "palette": [
+      [
+        21,
+        25,
+        28
+      ],
+      [
+        31,
+        25,
+        15
+      ],
+      [
+        22,
+        14,
+        7
+      ],
+      [
+        11,
+        6,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 397,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 191,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 16,
+    "name": "ROCK PILLARS",
+    "kind": "pillars",
+    "angle": 2,
+    "bank": 80,
+    "tiles": 218,
+    "palette": [
+      [
+        21,
+        25,
+        28
+      ],
+      [
+        31,
+        25,
+        15
+      ],
+      [
+        22,
+        14,
+        7
+      ],
+      [
+        11,
+        6,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 502,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 191,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 16,
+    "name": "ROCK PILLARS",
+    "kind": "pillars",
+    "angle": 3,
+    "bank": 81,
+    "tiles": 218,
+    "palette": [
+      [
+        21,
+        25,
+        28
+      ],
+      [
+        31,
+        25,
+        15
+      ],
+      [
+        22,
+        14,
+        7
+      ],
+      [
+        11,
+        6,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 376,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 191,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 16,
+    "name": "ROCK PILLARS",
+    "kind": "pillars",
+    "angle": 4,
+    "bank": 82,
+    "tiles": 218,
+    "palette": [
+      [
+        21,
+        25,
+        28
+      ],
+      [
+        31,
+        25,
+        15
+      ],
+      [
+        22,
+        14,
+        7
+      ],
+      [
+        11,
+        6,
+        4
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 508,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 191,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 17,
+    "name": "ARCTIC TUNDRA",
+    "kind": "snow",
+    "angle": 0,
+    "bank": 83,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        27,
+        30
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        15,
+        23,
+        28
+      ],
+      [
+        8,
+        14,
+        20
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 192,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 17,
+    "name": "ARCTIC TUNDRA",
+    "kind": "snow",
+    "angle": 1,
+    "bank": 84,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        27,
+        30
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        15,
+        23,
+        28
+      ],
+      [
+        8,
+        14,
+        20
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 60,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 192,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 17,
+    "name": "ARCTIC TUNDRA",
+    "kind": "snow",
+    "angle": 2,
+    "bank": 85,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        27,
+        30
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        15,
+        23,
+        28
+      ],
+      [
+        8,
+        14,
+        20
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 81,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 192,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 17,
+    "name": "ARCTIC TUNDRA",
+    "kind": "snow",
+    "angle": 3,
+    "bank": 86,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        27,
+        30
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        15,
+        23,
+        28
+      ],
+      [
+        8,
+        14,
+        20
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 45,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 192,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 17,
+    "name": "ARCTIC TUNDRA",
+    "kind": "snow",
+    "angle": 4,
+    "bank": 87,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        27,
+        30
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        15,
+        23,
+        28
+      ],
+      [
+        8,
+        14,
+        20
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 65,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 192,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 18,
+    "name": "ARCTIC PEAKS",
+    "kind": "icepeaks",
+    "angle": 0,
+    "bank": 88,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        22,
+        25
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        19,
+        24
+      ],
+      [
+        7,
+        11,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 193,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 18,
+    "name": "ARCTIC PEAKS",
+    "kind": "icepeaks",
+    "angle": 1,
+    "bank": 89,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        22,
+        25
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        19,
+        24
+      ],
+      [
+        7,
+        11,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 85,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 193,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 18,
+    "name": "ARCTIC PEAKS",
+    "kind": "icepeaks",
+    "angle": 2,
+    "bank": 90,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        22,
+        25
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        19,
+        24
+      ],
+      [
+        7,
+        11,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 95,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 193,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 18,
+    "name": "ARCTIC PEAKS",
+    "kind": "icepeaks",
+    "angle": 3,
+    "bank": 91,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        22,
+        25
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        19,
+        24
+      ],
+      [
+        7,
+        11,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 78,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 193,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 18,
+    "name": "ARCTIC PEAKS",
+    "kind": "icepeaks",
+    "angle": 4,
+    "bank": 92,
+    "tiles": 218,
+    "palette": [
+      [
+        19,
+        22,
+        25
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        19,
+        24
+      ],
+      [
+        7,
+        11,
+        17
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 89,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 193,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 19,
+    "name": "DAWN REFUEL",
+    "kind": "refuel",
+    "angle": 0,
+    "bank": 93,
+    "tiles": 218,
+    "palette": [
+      [
+        28,
+        22,
+        27
+      ],
+      [
+        31,
+        30,
+        24
+      ],
+      [
+        14,
+        18,
+        25
+      ],
+      [
+        4,
+        7,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 194,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 19,
+    "name": "DAWN REFUEL",
+    "kind": "refuel",
+    "angle": 1,
+    "bank": 94,
+    "tiles": 218,
+    "palette": [
+      [
+        28,
+        22,
+        27
+      ],
+      [
+        31,
+        30,
+        24
+      ],
+      [
+        14,
+        18,
+        25
+      ],
+      [
+        4,
+        7,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 46,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 194,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 19,
+    "name": "DAWN REFUEL",
+    "kind": "refuel",
+    "angle": 2,
+    "bank": 95,
+    "tiles": 218,
+    "palette": [
+      [
+        28,
+        22,
+        27
+      ],
+      [
+        31,
+        30,
+        24
+      ],
+      [
+        14,
+        18,
+        25
+      ],
+      [
+        4,
+        7,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 72,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 194,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 19,
+    "name": "DAWN REFUEL",
+    "kind": "refuel",
+    "angle": 3,
+    "bank": 96,
+    "tiles": 218,
+    "palette": [
+      [
+        28,
+        22,
+        27
+      ],
+      [
+        31,
+        30,
+        24
+      ],
+      [
+        14,
+        18,
+        25
+      ],
+      [
+        4,
+        7,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 38,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 194,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 19,
+    "name": "DAWN REFUEL",
+    "kind": "refuel",
+    "angle": 4,
+    "bank": 97,
+    "tiles": 218,
+    "palette": [
+      [
+        28,
+        22,
+        27
+      ],
+      [
+        31,
+        30,
+        24
+      ],
+      [
+        14,
+        18,
+        25
+      ],
+      [
+        4,
+        7,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 56,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 194,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 20,
+    "name": "BLUE SKY PEAKS",
+    "kind": "mountains",
+    "angle": 0,
+    "bank": 98,
+    "tiles": 218,
+    "palette": [
+      [
+        12,
+        25,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        21,
+        23
+      ],
+      [
+        5,
+        10,
+        16
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 195,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 20,
+    "name": "BLUE SKY PEAKS",
+    "kind": "mountains",
+    "angle": 1,
+    "bank": 99,
+    "tiles": 218,
+    "palette": [
+      [
+        12,
+        25,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        21,
+        23
+      ],
+      [
+        5,
+        10,
+        16
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 59,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 195,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 20,
+    "name": "BLUE SKY PEAKS",
+    "kind": "mountains",
+    "angle": 2,
+    "bank": 100,
+    "tiles": 218,
+    "palette": [
+      [
+        12,
+        25,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        21,
+        23
+      ],
+      [
+        5,
+        10,
+        16
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 87,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 195,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 20,
+    "name": "BLUE SKY PEAKS",
+    "kind": "mountains",
+    "angle": 3,
+    "bank": 101,
+    "tiles": 218,
+    "palette": [
+      [
+        12,
+        25,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        21,
+        23
+      ],
+      [
+        5,
+        10,
+        16
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 61,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 195,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 20,
+    "name": "BLUE SKY PEAKS",
+    "kind": "mountains",
+    "angle": 4,
+    "bank": 102,
+    "tiles": 218,
+    "palette": [
+      [
+        12,
+        25,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        14,
+        21,
+        23
+      ],
+      [
+        5,
+        10,
+        16
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 67,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 195,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 21,
+    "name": "SUNSET FLIGHT",
+    "kind": "sunset",
+    "angle": 0,
+    "bank": 103,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        13,
+        3
+      ],
+      [
+        31,
+        29,
+        13
+      ],
+      [
+        18,
+        8,
+        13
+      ],
+      [
+        7,
+        4,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 196,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 21,
+    "name": "SUNSET FLIGHT",
+    "kind": "sunset",
+    "angle": 1,
+    "bank": 104,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        13,
+        3
+      ],
+      [
+        31,
+        29,
+        13
+      ],
+      [
+        18,
+        8,
+        13
+      ],
+      [
+        7,
+        4,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 68,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 196,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 21,
+    "name": "SUNSET FLIGHT",
+    "kind": "sunset",
+    "angle": 2,
+    "bank": 105,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        13,
+        3
+      ],
+      [
+        31,
+        29,
+        13
+      ],
+      [
+        18,
+        8,
+        13
+      ],
+      [
+        7,
+        4,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 93,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 196,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 21,
+    "name": "SUNSET FLIGHT",
+    "kind": "sunset",
+    "angle": 3,
+    "bank": 106,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        13,
+        3
+      ],
+      [
+        31,
+        29,
+        13
+      ],
+      [
+        18,
+        8,
+        13
+      ],
+      [
+        7,
+        4,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 67,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 196,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 21,
+    "name": "SUNSET FLIGHT",
+    "kind": "sunset",
+    "angle": 4,
+    "bank": 107,
+    "tiles": 218,
+    "palette": [
+      [
+        31,
+        13,
+        3
+      ],
+      [
+        31,
+        29,
+        13
+      ],
+      [
+        18,
+        8,
+        13
+      ],
+      [
+        7,
+        4,
+        10
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 66,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 196,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 22,
+    "name": "FINAL STRONGHOLD",
+    "kind": "stronghold",
+    "angle": 0,
+    "bank": 108,
+    "tiles": 218,
+    "palette": [
+      [
+        3,
+        3,
+        12
+      ],
+      [
+        22,
+        23,
+        29
+      ],
+      [
+        9,
+        9,
+        19
+      ],
+      [
+        1,
+        2,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 197,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 22,
+    "name": "FINAL STRONGHOLD",
+    "kind": "stronghold",
+    "angle": 1,
+    "bank": 109,
+    "tiles": 218,
+    "palette": [
+      [
+        3,
+        3,
+        12
+      ],
+      [
+        22,
+        23,
+        29
+      ],
+      [
+        9,
+        9,
+        19
+      ],
+      [
+        1,
+        2,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 139,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 197,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 22,
+    "name": "FINAL STRONGHOLD",
+    "kind": "stronghold",
+    "angle": 2,
+    "bank": 110,
+    "tiles": 218,
+    "palette": [
+      [
+        3,
+        3,
+        12
+      ],
+      [
+        22,
+        23,
+        29
+      ],
+      [
+        9,
+        9,
+        19
+      ],
+      [
+        1,
+        2,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 155,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 197,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 22,
+    "name": "FINAL STRONGHOLD",
+    "kind": "stronghold",
+    "angle": 3,
+    "bank": 111,
+    "tiles": 218,
+    "palette": [
+      [
+        3,
+        3,
+        12
+      ],
+      [
+        22,
+        23,
+        29
+      ],
+      [
+        9,
+        9,
+        19
+      ],
+      [
+        1,
+        2,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 143,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 197,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 22,
+    "name": "FINAL STRONGHOLD",
+    "kind": "stronghold",
+    "angle": 4,
+    "bank": 112,
+    "tiles": 218,
+    "palette": [
+      [
+        3,
+        3,
+        12
+      ],
+      [
+        22,
+        23,
+        29
+      ],
+      [
+        9,
+        9,
+        19
+      ],
+      [
+        1,
+        2,
+        5
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 134,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 197,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 23,
+    "name": "CARRIER LANDING",
+    "kind": "carrier",
+    "angle": 0,
+    "bank": 113,
+    "tiles": 218,
+    "palette": [
+      [
+        23,
+        26,
+        30
+      ],
+      [
+        31,
+        30,
+        27
+      ],
+      [
+        3,
+        12,
+        22
+      ],
+      [
+        7,
+        9,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 198,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 23,
+    "name": "CARRIER LANDING",
+    "kind": "carrier",
+    "angle": 1,
+    "bank": 114,
+    "tiles": 218,
+    "palette": [
+      [
+        23,
+        26,
+        30
+      ],
+      [
+        31,
+        30,
+        27
+      ],
+      [
+        3,
+        12,
+        22
+      ],
+      [
+        7,
+        9,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 121,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 198,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 23,
+    "name": "CARRIER LANDING",
+    "kind": "carrier",
+    "angle": 2,
+    "bank": 115,
+    "tiles": 218,
+    "palette": [
+      [
+        23,
+        26,
+        30
+      ],
+      [
+        31,
+        30,
+        27
+      ],
+      [
+        3,
+        12,
+        22
+      ],
+      [
+        7,
+        9,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 130,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 198,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 23,
+    "name": "CARRIER LANDING",
+    "kind": "carrier",
+    "angle": 3,
+    "bank": 116,
+    "tiles": 218,
+    "palette": [
+      [
+        23,
+        26,
+        30
+      ],
+      [
+        31,
+        30,
+        27
+      ],
+      [
+        3,
+        12,
+        22
+      ],
+      [
+        7,
+        9,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 105,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 198,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 23,
+    "name": "CARRIER LANDING",
+    "kind": "carrier",
+    "angle": 4,
+    "bank": 117,
+    "tiles": 218,
+    "palette": [
+      [
+        23,
+        26,
+        30
+      ],
+      [
+        31,
+        30,
+        27
+      ],
+      [
+        3,
+        12,
+        22
+      ],
+      [
+        7,
+        9,
+        12
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 111,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 198,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 24,
+    "name": "OPEN OCEAN",
+    "kind": "ocean",
+    "angle": 0,
+    "bank": 118,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 199,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 24,
+    "name": "OPEN OCEAN",
+    "kind": "ocean",
+    "angle": 1,
+    "bank": 119,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 26,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 199,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 24,
+    "name": "OPEN OCEAN",
+    "kind": "ocean",
+    "angle": 2,
+    "bank": 120,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 65,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 199,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 24,
+    "name": "OPEN OCEAN",
+    "kind": "ocean",
+    "angle": 3,
+    "bank": 121,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 34,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 199,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 24,
+    "name": "OPEN OCEAN",
+    "kind": "ocean",
+    "angle": 4,
+    "bank": 122,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 51,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 199,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 25,
+    "name": "CARRIER OPERATIONS",
+    "kind": "intro",
+    "angle": 0,
+    "bank": 123,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 0,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 200,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 25,
+    "name": "CARRIER OPERATIONS",
+    "kind": "intro",
+    "angle": 1,
+    "bank": 124,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 100,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 200,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 25,
+    "name": "CARRIER OPERATIONS",
+    "kind": "intro",
+    "angle": 2,
+    "bank": 125,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 125,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 200,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 25,
+    "name": "CARRIER OPERATIONS",
+    "kind": "intro",
+    "angle": 3,
+    "bank": 126,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 104,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 200,
+    "cgb_palettes": 7
+  },
+  {
+    "stage": 25,
+    "name": "CARRIER OPERATIONS",
+    "kind": "intro",
+    "angle": 4,
+    "bank": 127,
+    "tiles": 218,
+    "palette": [
+      [
+        22,
+        29,
+        31
+      ],
+      [
+        31,
+        31,
+        31
+      ],
+      [
+        2,
+        13,
+        25
+      ],
+      [
+        7,
+        10,
+        14
+      ]
+    ],
+    "animation_frames": 4,
+    "detail": true,
+    "shared_roll_atlas": true,
+    "approximated_tiles": 116,
+    "cgb_tiles": 474,
+    "cgb_animation_frames": 4,
+    "cgb_detail": true,
+    "cgb_roll_bank": 200,
+    "cgb_palettes": 7
+  }
+]

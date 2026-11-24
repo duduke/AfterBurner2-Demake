@@ -1,0 +1,62 @@
+{
+  "title": "THE FINAL TAKEOFF",
+  "source_sha256": "969b855161e0c9941fbf20591e30373222a5276e1743ce4a0c7aba7e4599ab93",
+  "source_duration_seconds": 262.2762783125,
+  "source_start_seconds": 2.73943625,
+  "expected_rom_duration_seconds": 259.4282365744423,
+  "source_orders": 39,
+  "restart_order": 0,
+  "uge_patterns": 155,
+  "selected_channel_rows": {
+    "5": 106,
+    "6": 1898,
+    "2": 2070,
+    "3": 135,
+    "4": 98,
+    "1": 1690,
+    "7": 67,
+    "8": 33
+  },
+  "pitch_bend_events": 269,
+  "allocation": {
+    "lead": [
+      1,
+      3,
+      4,
+      5
+    ],
+    "accompaniment": [
+      6,
+      7,
+      8
+    ],
+    "bass": 2,
+    "drums": [
+      10,
+      11
+    ]
+  },
+  "approximations": [
+    "Both GS rhythm parts share one noise channel. Snare, kick and prominent cymbal hits take priority.",
+    "Sixteenth-note attacks follow the source tempo. Tick-level gates retain short stabs and bass rests.",
+    "Pulse slides approximate the source 12-semitone MIDI bend range. Stereo and chip timbres are arranged for Game Boy."
+  ],
+  "mix": {
+    "lead_max": 7,
+    "accompaniment_max": 6,
+    "wave": "50 percent",
+    "percussion_max": 8
+  },
+  "percussion_attacks": {
+    "10": 606,
+    "11": 1153
+  },
+  "pitch_slide_rows": 51,
+  "source_gate_rows": 1386,
+  "pattern_banks": [
+    249,
+    250
+  ],
+  "metadata_bank": 171,
+  "pattern_bytes": 29760
+}

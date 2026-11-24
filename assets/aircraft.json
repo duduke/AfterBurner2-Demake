@@ -1,0 +1,195 @@
+{
+  "families": [
+    {
+      "id": 0,
+      "name": "MiG-21 delta",
+      "stages": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 1,
+      "name": "MiG-23 swept wing",
+      "stages": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Mirage delta",
+      "stages": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": 3,
+      "name": "F-104 needle",
+      "stages": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": 4,
+      "name": "MiG-29 twin tail",
+      "stages": [
+        9,
+        10
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Su-27 heavy fighter",
+      "stages": [
+        11,
+        12
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Draken double delta",
+      "stages": [
+        13,
+        14
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Viggen canard",
+      "stages": [
+        15,
+        16
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Su-25 attack jet",
+      "stages": [
+        17,
+        18
+      ]
+    },
+    {
+      "id": 9,
+      "name": "F-111 swing wing",
+      "stages": [
+        19,
+        20
+      ]
+    },
+    {
+      "id": 10,
+      "name": "YF-23 diamond",
+      "stages": [
+        21,
+        22
+      ]
+    }
+  ],
+  "player_frames": 5,
+  "enemy_frames": 3,
+  "normal_banks": [
+    235,
+    236,
+    237,
+    238,
+    239,
+    240
+  ],
+  "player_banks": [
+    241,
+    242
+  ],
+  "controller_bank": 243,
+  "material_banks": [
+    201,
+    244,
+    245
+  ],
+  "roll_patches": [
+    {
+      "step": 0,
+      "patch_bytes": 10844,
+      "records": 396
+    },
+    {
+      "step": 1,
+      "patch_bytes": 11308,
+      "records": 396
+    },
+    {
+      "step": 2,
+      "patch_bytes": 11132,
+      "records": 396
+    },
+    {
+      "step": 3,
+      "patch_bytes": 11052,
+      "records": 396
+    },
+    {
+      "step": 4,
+      "patch_bytes": 11404,
+      "records": 396
+    },
+    {
+      "step": 5,
+      "patch_bytes": 11612,
+      "records": 396
+    },
+    {
+      "step": 6,
+      "patch_bytes": 10908,
+      "records": 396
+    },
+    {
+      "step": 7,
+      "patch_bytes": 10732,
+      "records": 396
+    },
+    {
+      "step": 8,
+      "patch_bytes": 10860,
+      "records": 396
+    },
+    {
+      "step": 9,
+      "patch_bytes": 11308,
+      "records": 396
+    },
+    {
+      "step": 10,
+      "patch_bytes": 11132,
+      "records": 396
+    },
+    {
+      "step": 11,
+      "patch_bytes": 11052,
+      "records": 396
+    },
+    {
+      "step": 12,
+      "patch_bytes": 11420,
+      "records": 396
+    },
+    {
+      "step": 13,
+      "patch_bytes": 11612,
+      "records": 396
+    },
+    {
+      "step": 14,
+      "patch_bytes": 10940,
+      "records": 396
+    },
+    {
+      "step": 15,
+      "patch_bytes": 10732,
+      "records": 396
+    }
+  ],
+  "empty_rom_banks": []
+}

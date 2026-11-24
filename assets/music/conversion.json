@@ -1,0 +1,46 @@
+{
+  "source_type": "MIDI",
+  "source_title": "After Burner (SC-55 GS MIDI)",
+  "source_sha256": "971e8b9d6d53121e9cc5851636fb96ae7b678acbb0bc8ac1c7543563c56da0f7",
+  "source_duration_seconds": 363.39440525625,
+  "source_start_seconds": 2.95930175,
+  "source_bpm": 172.00010320006191,
+  "source_orders": 66,
+  "source_used_rows": 4133,
+  "uge_patterns": 151,
+  "expected_rom_duration_seconds": 360.0519023900213,
+  "restart_order": 1,
+  "selected_channel_rows": {
+    "1": 558,
+    "9": 3934,
+    "11": 165,
+    "6": 2361,
+    "12": 646,
+    "7": 295,
+    "4": 2497,
+    "8": 32
+  },
+  "octave_folds": 0,
+  "pitch_bend_events": 688,
+  "allocation": [
+    "Pulse 1: MIDI 4 lead, MIDI 1 keyboard",
+    "Pulse 2: MIDI 11 accents, MIDI 6/7/8 guitar, MIDI 12 pad upper voice",
+    "Wave: MIDI 9 bass",
+    "Noise: MIDI 10 drums"
+  ],
+  "approximations": [
+    "SC-55 samples/GS effects replaced with chip instruments.",
+    "Octave doubles (MIDI 2/3) and delayed lead copy (MIDI 5) omitted.",
+    "Polyphonic guitar/pad chords reduced to upper voice; no fast chord arpeggios.",
+    "Notes quantized to sixteenths; duration error below 0.2 percent.",
+    "Pitch bends, aftertouch and GS SysEx effects omitted; source panning replaced with arranged stereo.",
+    "Initial MIDI setup silence trimmed; drum pickup retained."
+  ],
+  "mix": {
+    "pulse_melody_max": 7,
+    "pulse_harmony_max": 6,
+    "wave_output_level": "50 percent",
+    "noise_max": 8,
+    "stereo": "lead left; accompaniment right; bass and drums centered; effects centered"
+  }
+}

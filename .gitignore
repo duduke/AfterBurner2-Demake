@@ -1,0 +1,7 @@
+.tools/
+build/
+.DS_Store
+__pycache__/
+*.ihx
+*.sav
+*.ram

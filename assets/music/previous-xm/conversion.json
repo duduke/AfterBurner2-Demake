@@ -1,0 +1,46 @@
+{
+  "other_effects": {},
+  "tonal_note_events": 1083,
+  "percussion_events": 631,
+  "overlapping_wave_notes_reduced": 69,
+  "low_notes_raised_one_or_more_octaves": 222,
+  "rows_without_tempo_slot": 12,
+  "combined_vibrato_volume_slide_approximations": 170,
+  "source_sha256": "d77b972f8fcb94407e368842a96f0ba1f0f23285ca76eda445f2ac98a295a5c1",
+  "source_title": "Afterburner",
+  "source_orders": 82,
+  "source_patterns": 33,
+  "uge_patterns": 89,
+  "estimated_driver_bytes": 18144,
+  "source_bpm": 139,
+  "source_speed": 3,
+  "approx_bpm": 139.62272727272727,
+  "source_used_rows": 3936,
+  "source_duration_seconds": 212.37410071942446,
+  "expected_rom_duration_seconds": 211.4268971579256,
+  "mix": {
+    "wave_output_level": "50 percent; pattern volume commands capped to half level",
+    "noise_start_volumes": [
+      5,
+      9,
+      9
+    ],
+    "pulse_melody": "7 of 15; separate lead instruments and capped pattern volumes",
+    "pulse_harmony": "unchanged",
+    "gameplay_sound_effects": "unchanged"
+  },
+  "allocation": [
+    "XM channel 3 melody -> pulse 1",
+    "XM channel 2 harmony -> pulse 2",
+    "XM channels 1/4 melodic parts -> wave",
+    "XM percussion instruments 9/10/11 -> noise"
+  ],
+  "approximations": [
+    "Sampled timbres replaced with Game Boy instruments; waveform loops downsampled to 32 4-bit samples.",
+    "Notes below the pulse/wave hardware range octave-folded upward.",
+    "XM stereo panning and global volume not reproduced.",
+    "Pitch slide and vibrato rates approximated in Game Boy frequency units.",
+    "Combined vibrato/volume-slide keeps vibrato.",
+    "Sample volume envelopes are not copied; row volumes/slides are quantized to hardware levels."
+  ]
+}

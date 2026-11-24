@@ -1,0 +1,49 @@
+{
+  "title": "SUPER STRIPE",
+  "source_sha256": "e9bd3a0c07f81903134e56ddd95b8c2cca9d57c107878f83434e6a5aa504b844",
+  "source_duration_seconds": 208.02487200000002,
+  "source_start_seconds": 3.0252,
+  "expected_rom_duration_seconds": 203.44062617722156,
+  "source_orders": 31,
+  "restart_order": 0,
+  "uge_patterns": 63,
+  "selected_channel_rows": {
+    "9": 48,
+    "5": 1898,
+    "4": 1437,
+    "3": 179,
+    "2": 1456
+  },
+  "pitch_bend_events": 0,
+  "allocation": {
+    "lead": [
+      2,
+      7
+    ],
+    "accompaniment": [
+      4,
+      3,
+      6,
+      9
+    ],
+    "bass": 5,
+    "drums": 10
+  },
+  "approximations": [
+    "Four monophonic chip voices replace MIDI instruments; upper chord voice retained.",
+    "Sixteenth-note quantization with source tempo changes and accumulated timing error below one VBlank.",
+    "Pitch bends, GS effects, duplicated voices and aftertouch omitted; stereo arranged for Game Boy."
+  ],
+  "mix": {
+    "lead_max": 7,
+    "accompaniment_max": 6,
+    "wave": "50 percent",
+    "percussion_max": 8
+  },
+  "pattern_banks": [
+    250,
+    251
+  ],
+  "metadata_bank": 171,
+  "pattern_bytes": 12096
+}
