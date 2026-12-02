@@ -38,6 +38,24 @@ You’ll need Git, Make, Python 3, and GBDK-2020. The commands use a Unix-style 
 - A **WARN** indicator means a missile is inbound. Move away from the position it was launched at.
 - Each combat stage ends once four or five enemy waves clear. Canyon stages are timed obstacle runs, while landings and refueling take about 15 seconds each. Continue replays the interrupted wave. [Stage guide](assets/stages.md)
 
+## Roadmap
+
+These are ideas for future versions, in rough priority order.
+
+### Gameplay and presentation
+
+- **Stage-specific enemy formations.** Give selected stages their own attack patterns, with distinct approaches and wave combinations.
+- **Smoother scenery and aircraft scaling.** Add more gradual scenery transitions and intermediate enemy sizes as fighters approach or recede.
+- **Soundtrack polish.** Refine the arrangements and balance music against weapon and warning sounds.
+
+### New ways to play
+
+- **Practice mode.** Replay unlocked stages to learn canyon routes, combat waves, and landing approaches.
+- **Manual landings.** Offer an optional landing challenge where players control alignment and descent before touchdown.
+- **Local high scores.** Keep best scores and ranks by difficulty on cartridges that support saving.
+
+Test changes on original Game Boy and Game Boy Color hardware, with particular attention to frame pacing, sprite visibility, and audio balance.
+
 ## Run the emulator tests
 
 ```sh
