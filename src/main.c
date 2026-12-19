@@ -357,8 +357,9 @@ void update(uint8_t keys,uint8_t pressed) {
         bank_amount=0; invincible=0;
         landing_state=0;
         if(stage_time<LAND_ALIGN) {
-            px=landing_x+((int32_t)80-landing_x)*stage_time/LAND_ALIGN;
-            py=landing_y+((int32_t)78-landing_y)*stage_time/LAND_ALIGN;
+            /* |80-x| <= 40 and stage_time < 160, so 16-bit products fit. */
+            px=landing_x+(int16_t)((80-(int16_t)landing_x)*(int16_t)stage_time)/(int16_t)LAND_ALIGN;
+            py=landing_y+(int16_t)((78-(int16_t)landing_y)*(int16_t)stage_time)/(int16_t)LAND_ALIGN;
         } else {
             px=80;
             py=stage_time<LAND_TOUCHDOWN ? 78+(stage_time-LAND_ALIGN)*24/(LAND_TOUCHDOWN-LAND_ALIGN) : 102;
