@@ -1,0 +1,48 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install GBDK-2020 4.5.0
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux64.tar.gz
+          tar -xzf gbdk.tar.gz -C .tools
+          rm gbdk.tar.gz
+          test -x .tools/gbdk/bin/lcc
+
+      - name: Build the ROM
+        run: make
+
+      - name: Install the emulator test tools
+        run: |
+          python -m venv .tools/venv
+          .tools/venv/bin/python -m pip install pyboy==2.9.0 pillow==13.0.0
+
+      - name: Boot the ROM in both modes
+        run: make test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: afterburner-build
+          path: |
+            build/afterburner.gb
+            build/*.png
+          if-no-files-found: ignore
