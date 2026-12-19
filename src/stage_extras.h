@@ -8,4 +8,9 @@ void landing_begin(void) BANKED;
 void landing_track(void) BANKED;
 uint8_t landing_glide(uint8_t from,uint8_t to) BANKED;
 uint8_t landing_grade(void) BANKED;
+/* Refueling: hold the aim marker on the swaying basket to load missiles
+   (one per 6 steps) and, after 60 steps, repair one hull point. */
+extern uint8_t basket_x,basket_y,refuel_on;
+void refuel_begin(void) BANKED;
+uint8_t refuel_update(void) BANKED;
 #endif

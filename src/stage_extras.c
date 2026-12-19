@@ -1,7 +1,7 @@
 #pragma bank 173
 #include "stage_extras.h"
 #include "audio.h"
-extern uint8_t px,py;
+extern uint8_t px,py,ammo,health,reticle_x,reticle_y;
 extern uint16_t stage_time,score;
 
 /* A slow side-to-side drift, in pixels, sampled every 16 display frames. */
@@ -40,4 +40,28 @@ uint8_t landing_grade(void) BANKED {
     if(share>=3) {score+=300;audio_sfx(2);return 5;}   /* 75% or more inside */
     if(share>=2) {score+=150;audio_sfx(2);return 10;}  /* half or more */
     return 15;                                          /* the old pace */
+}
+
+#define SERVICE_STEPS_END 888u   /* display frames: just before the 896 end */
+uint8_t basket_x=80,basket_y=56,refuel_on;
+static uint8_t refuel_hits,refuel_repaired;
+void refuel_begin(void) BANKED {
+    refuel_hits=refuel_repaired=refuel_on=0;
+    basket_x=80;basket_y=56;
+}
+/* Called each step of a refueling stage. Returns 1 when ammo or hull
+   changed, so the caller can redraw the HUD. */
+uint8_t refuel_update(void) BANKED {
+    uint8_t changed=0;
+    basket_x=80+sway[(stage_time>>4)&15];
+    basket_y=56+(sway[((stage_time>>5)+4)&15]>>2);
+    refuel_on=distance(reticle_x,basket_x)<=6 && distance(reticle_y,basket_y)<=6;
+    if(refuel_on) {
+        refuel_hits++;
+        if(!(refuel_hits%6) && ammo<12) {ammo++;changed=1;}
+        if(refuel_hits>=60 && !refuel_repaired && health<3) {health++;refuel_repaired=1;changed=1;audio_sfx(2);}
+    }
+    /* Never leave the player short: top up to 6 missiles before the end. */
+    if(stage_time>=SERVICE_STEPS_END && ammo<6) {ammo=6;changed=1;}
+    return changed;
 }

@@ -106,8 +106,9 @@ static void sound(uint8_t kind) {
     audio_sfx(kind);
 }
 static uint8_t landing_stage(void) { return stage_id==2 || stage_id==22; }
+static uint8_t refuel_stage(void) { return stage_services[stage_id] && !landing_stage(); }
 static void hud(void) {
-    hud_state.status=incoming[0].active || incoming[1].active ? 1 : landing_stage() ? (landing_state==0 && landing_on ? 10 : 2+landing_state) : stage_services[stage_id] ? 7 : lock<2 ? 8 : (stage_id==7 || stage_id==15) ? 9 : 0;
+    hud_state.status=incoming[0].active || incoming[1].active ? 1 : landing_stage() ? (landing_state==0 && landing_on ? 10 : 2+landing_state) : stage_services[stage_id] ? (refuel_on ? 11 : 7) : lock<2 ? 8 : (stage_id==7 || stage_id==15) ? 9 : 0;
     hud_update();
 }
 static uint8_t scene_view(void) { return stage_id==0 && stage_time>=180 ? 23 : stage_id; }
@@ -149,7 +150,7 @@ static void next_stage(void) {
         world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30; canyon_scrape=0; canyon_clean=1;
         if(landing_stage()) {
             landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py; landing_begin();
-        } else if(stage_services[stage_id]) ammo=12;
+        } else if(stage_services[stage_id]) refuel_begin();
         scene(); hud();
     }
     if(_cpu==CGB_TYPE) sprites_init_colors();
@@ -428,6 +429,7 @@ void update(uint8_t keys,uint8_t pressed) {
     }
     if(canyon_scrape) canyon_scrape--;
     if(stage_services[stage_id] || (stage_id==0 && stage_time<180)) {
+        if(refuel_stage() && refuel_update()) hud();
         clear_combat(); frame++; tick++; return;
     }
     if(spawn_timer) spawn_timer--;
@@ -548,7 +550,7 @@ static void render_weapons(void) {
     }
     if(missile.active && roll_point(missile.x,missile.y,&x,&y)) sprite(27,25,x-4,y-4,2);
     if(missile2.active && roll_point(missile2.x,missile2.y,&x,&y)) sprite(26,25,x-4,y-4,2);
-    if(stage_services[stage_id] || !roll_point(reticle_x,reticle_y,&x,&y)) return;
+    if((stage_services[stage_id] && !refuel_stage()) || !roll_point(reticle_x,reticle_y,&x,&y)) return;
     if(_cpu==CGB_TYPE || selected_targets==3) {
         sprite(28,26,x-4,y-4,lock<2 ? 2 : 0);
     } else {
@@ -591,6 +593,10 @@ void render(uint8_t keys) {
     }
     /* Approach guide: the two lock-box corners around the glide point. */
     if(landing_stage() && stage_time<LAND_FLARE && roll_point(guide_x,guide_y,&x,&y)) {
+        sprite(32,38,x-14,y-12,3); sprite(33,41,x+6,y+4,3);
+    }
+    /* Refueling basket: the same corners around the drifting target. */
+    if(refuel_stage() && roll_point(basket_x,basket_y,&x,&y)) {
         sprite(32,38,x-14,y-12,3); sprite(33,41,x+6,y+4,3);
     }
     for(i=0;i<2;i++) {
