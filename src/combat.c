@@ -20,12 +20,14 @@ static uint16_t wave_rng;
 /* Eight wave shapes. The first four are the original pairs (both jets share
    a direction and curve, the second 18 steps behind). The rest mix them:
    one jet from ahead and one from behind, opposite curves, a side-by-side
-   entry, and a long stagger. Bits: 0 first jet from ahead, 1 second jet
-   from ahead, 2 first jet curves, 3 second jet curves; then the gap. */
+   entry, and a long stagger. Each row: first jet's direction (1 = from
+   ahead) and curve, second jet's direction and curve, then the gap in
+   steps before the second jet. Plain bytes, no per-jet bit shifts. */
 #define WAVE_SHAPES 8
-static const uint8_t wave_shapes[WAVE_SHAPES][2]={
-    {0x3,18},{0x0,18},{0xF,18},{0xC,18},
-    {0x1,24},{0x7,18},{0x3,0},{0x0,36},
+typedef struct { uint8_t direction[2],pattern[2],gap; } WaveShape;
+static const WaveShape wave_shapes[WAVE_SHAPES]={
+    {{1,1},{0,0},18},{{0,0},{0,0},18},{{1,1},{1,1},18},{{0,0},{1,1},18},
+    {{1,0},{0,0},24},{{1,1},{1,0},18},{{1,1},{0,0},0},{{0,0},{0,0},36},
 };
 
 #define WAVE_LANE 24
@@ -87,13 +89,13 @@ void update_waves(void) BANKED {
     selected_targets=0;
     missile.active=missile2.active=0;
     for(i=0;i<2;i++) {
-        const uint8_t *shape=wave_shapes[wave_index&(WAVE_SHAPES-1)];
+        const WaveShape *shape=&wave_shapes[wave_index&(WAVE_SHAPES-1)];
         enemy=&enemies[i];
         enemy->active=1;enemy->age=0;enemy->boom=0;
         enemy->lane=i ? WAVE_LANE : -WAVE_LANE;
-        enemy->direction=(shape[0]>>i)&1;
-        enemy->pattern=(shape[0]>>(2+i))&1;
-        enemy->delay=i ? shape[1] : 0;
+        enemy->direction=shape->direction[i];
+        enemy->pattern=shape->pattern[i];
+        enemy->delay=i ? shape->gap : 0;
         enemy->bank=((enemy->lane<0)==enemy->direction) ? 1 : 2;
     }
     wave_in_progress=1;wave_damaged=0;
