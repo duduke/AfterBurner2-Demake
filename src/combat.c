@@ -14,6 +14,17 @@ uint8_t stage_waves_completed,wave_in_progress;
 uint8_t difficulty=DIFFICULTY_NORMAL;
 static uint16_t wave_rng;
 
+/* Eight wave shapes. The first four are the original pairs (both jets share
+   a direction and curve, the second 18 steps behind). The rest mix them:
+   one jet from ahead and one from behind, opposite curves, a side-by-side
+   entry, and a long stagger. Bits: 0 first jet from ahead, 1 second jet
+   from ahead, 2 first jet curves, 3 second jet curves; then the gap. */
+#define WAVE_SHAPES 8
+static const uint8_t wave_shapes[WAVE_SHAPES][2]={
+    {0x3,18},{0x0,18},{0xF,18},{0xC,18},
+    {0x1,24},{0x7,18},{0x3,0},{0x0,36},
+};
+
 #define WAVE_LANE 24
 #define WAVE_LIFETIME 132
 /* The rear curve is the negated front curve at the same depth. Generate
@@ -53,7 +64,7 @@ void begin_waves(uint8_t combat_stage) BANKED {
     if(!stage_id) wave_rng=(sys_time ^ ((uint16_t)DIV_REG<<8)) | 1u;
     wave_rng=(wave_rng>>1)^((wave_rng&1u) ? 0xB400u : 0);
     stage_wave_goal=4+(wave_rng&1u);
-    wave_index=(uint8_t)(wave_rng>>8)&3;
+    wave_index=(uint8_t)(wave_rng>>8)&(WAVE_SHAPES-1);
 }
 
 /* Called only when both enemy slots are clear, including their explosions. */
@@ -72,12 +83,13 @@ void update_waves(void) BANKED {
     selected_targets=0;
     missile.active=missile2.active=0;
     for(i=0;i<2;i++) {
+        const uint8_t *shape=wave_shapes[wave_index&(WAVE_SHAPES-1)];
         enemy=&enemies[i];
         enemy->active=1;enemy->age=0;enemy->boom=0;
         enemy->lane=i ? WAVE_LANE : -WAVE_LANE;
-        enemy->direction=(wave_index&1)==0;
-        enemy->pattern=(wave_index>>1)&1;
-        enemy->delay=i*18;
+        enemy->direction=(shape[0]>>i)&1;
+        enemy->pattern=(shape[0]>>(2+i))&1;
+        enemy->delay=i ? shape[1] : 0;
         enemy->bank=((enemy->lane<0)==enemy->direction) ? 1 : 2;
     }
     wave_in_progress=1;
