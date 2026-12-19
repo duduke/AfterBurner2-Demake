@@ -432,6 +432,7 @@ void update(uint8_t keys,uint8_t pressed) {
         if(refuel_stage() && refuel_update()) hud();
         clear_combat(); frame++; tick++; return;
     }
+    twist_update();
     if(spawn_timer) spawn_timer--;
     if(stage_wave_goal && !enemies[0].active && !enemies[1].active && (wave_in_progress || !spawn_timer)) {
         update_waves();
@@ -615,6 +616,8 @@ void render(uint8_t keys) {
             continue;
         }
         depth=e->direction ? e->age : 132-e->age;
+        /* Storm and night stages hide or blink jets while they are far. */
+        if(!e->boom && depth<38 && twist_hide_far()) {enemy_visual[i]=255;continue;}
         scale=depth<38 ? 2 : depth<93 ? 1 : 0;
         count=e->boom || depth<38 ? 1 : depth<93 ? 4 : 6;
         visual=e->direction*9+scale*3+e->bank;

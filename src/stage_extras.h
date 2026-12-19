@@ -13,4 +13,10 @@ uint8_t landing_grade(void) BANKED;
 extern uint8_t basket_x,basket_y,refuel_on;
 void refuel_begin(void) BANKED;
 uint8_t refuel_update(void) BANKED;
+/* One gameplay twist per stage. Storm hides distant jets in cloud; night
+   shows them only as a blinking point; volcanic stages send fire up from
+   the ground; arctic stages push the jet with wind gusts. */
+enum { TWIST_NONE, TWIST_STORM, TWIST_NIGHT, TWIST_VOLCANO, TWIST_WIND };
+void twist_update(void) BANKED;
+uint8_t twist_hide_far(void) BANKED;
 #endif

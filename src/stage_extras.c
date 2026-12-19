@@ -1,8 +1,11 @@
 #pragma bank 173
 #include "stage_extras.h"
 #include "audio.h"
+#include "combat.h"
 extern uint8_t px,py,ammo,health,reticle_x,reticle_y;
 extern uint16_t stage_time,score;
+extern uint8_t stage_id,tick;
+extern Incoming incoming[2];
 
 /* A slow side-to-side drift, in pixels, sampled every 16 display frames. */
 static const int8_t sway[16]={0,6,11,14,16,14,11,6,0,-6,-11,-14,-16,-14,-11,-6};
@@ -64,4 +67,44 @@ uint8_t refuel_update(void) BANKED {
     /* Never leave the player short: top up to 6 missiles before the end. */
     if(stage_time>=SERVICE_STEPS_END && ammo<6) {ammo=6;changed=1;}
     return changed;
+}
+
+/* Stage numbers are 0-based here: 8 is stage 9 (volcanic), 12 stage 13
+   (storm), 13 and 21 stages 14 and 22 (night), 16-17 stages 17-18 (arctic). */
+static const uint8_t twists[23]={
+    0,0,0,0,0,0,0,0,TWIST_VOLCANO,0,0,0,TWIST_STORM,TWIST_NIGHT,0,0,
+    TWIST_WIND,TWIST_WIND,0,0,0,TWIST_NIGHT,0,
+};
+static uint8_t twist_timer;
+/* Called each combat step, before the enemies move. */
+void twist_update(void) BANKED {
+    uint8_t twist=twists[stage_id],i;
+    if(twist==TWIST_VOLCANO) {
+        /* Every 5 seconds, a burst rises from the ground toward the jet,
+           using a free incoming-fire slot, so WARN and dodging work as usual. */
+        if(++twist_timer>=100) for(i=0;i<2;i++) if(!incoming[i].active) {
+            Incoming *b=&incoming[i];
+            twist_timer=0;
+            b->active=1;b->age=0;
+            b->x=b->origin_x=48+((uint8_t)(stage_time*13)&63);
+            b->y=b->origin_y=118;
+            b->target_x=px;b->target_y=py+4;
+            audio_sfx(1);break;
+        }
+    } else if(twist==TWIST_WIND) {
+        /* Gusts alternate sides for about 4 seconds each, with calm between:
+           one pixel every other step, so steering always wins. */
+        uint8_t phase=(stage_time>>8)&3;
+        if((phase&1) && (tick&1)) {
+            if(phase==1 && px<120) px++;
+            else if(phase==3 && px>40) px--;
+        }
+    }
+}
+/* Whether a distant (single-tile) enemy is hidden this frame. */
+uint8_t twist_hide_far(void) BANKED {
+    uint8_t twist=twists[stage_id];
+    if(twist==TWIST_STORM) return 1;
+    if(twist==TWIST_NIGHT) return (tick&4)!=0;
+    return 0;
 }
