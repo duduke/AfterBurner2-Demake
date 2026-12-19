@@ -41,6 +41,9 @@ uint8_t landing_state,landing_ammo,landing_x,landing_y;
 /* Canyon scrape window, in logic steps: >CANYON_NUDGE still sliding clear,
    1..CANYON_NUDGE a second touch costs health, 0 nothing recent. */
 static uint8_t canyon_scrape,canyon_clean;
+/* Player position at the start of the last logic step. On Color the jet is
+   drawn between this and the current position, so it moves every frame. */
+static uint8_t prev_px=80,prev_py=88;
 #define CANYON_SCRAPE 30u
 #define CANYON_NUDGE 20u
 #define LAND_ALIGN 160u
@@ -163,7 +166,7 @@ static void reset_game(void) {
     if(_cpu==CGB_TYPE) {set_bkg_palette(7,1,hud_pal);sprites_init_colors();}
     sprites_ready=0;
     SHOW_SPRITES;
-    px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0; canyon_scrape=0;
+    px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0; canyon_scrape=0; prev_px=80; prev_py=88;
     world_bank=0; world_phase=0; bank_amount=0; bank_stage=0;
     world_view=255; stage_id=0; stage_frames=0; stage_time=0; stage_due=0;
     roll_cancel();world_roll=255;
@@ -322,7 +325,7 @@ static void continue_game(void) {
     sprites_ready=0;
     logic_due=0;logic_divider=0;input_pending=0;
     for(i=0;i<40;i++) hide_sprite(i);
-    health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;canyon_scrape=0;
+    health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;canyon_scrape=0;prev_px=80;prev_py=88;
     bank_amount=0;bank_stage=0;world_bank=0;player_pose=255;
     death_frames=0;death_pose=255;
     scene();hud();stage_loading=0;state=1;DISPLAY_ON;
@@ -355,6 +358,7 @@ static uint8_t projectile_axis(uint8_t origin,uint8_t target,uint8_t age,uint8_t
 void update(uint8_t keys,uint8_t pressed) {
     uint8_t i,j,threat;
     Enemy *e;
+    prev_px=px;prev_py=py;
     if(landing_stage()) {
         uint8_t old_state=landing_state,old_ammo=ammo;
         /* The player flies the approach, graded by time inside the drifting
@@ -576,14 +580,25 @@ static void render_target_boxes(void) {
     }
 }
 void render(uint8_t keys) {
-    uint8_t i,base,x,y;
+    uint8_t i,base,x,y,draw_x,draw_y;
     Enemy *e;
     if(stage_id==0 && stage_time<180) keys=J_DOWN;
     if(landing_stage() && (landing_state || stage_time>=LAND_FLARE)) keys=landing_state==4 || landing_state==0 ? J_DOWN : 0;
     if(roll_prepare()) {player_pose=255;enemy_visual[0]=enemy_visual[1]=255;}
     /* Prioritize player and incoming threats when sprite scanlines are crowded. */
     sprite_count=0;
-    if((_cpu!=CGB_TYPE || !invincible || (invincible&4)) && roll_point(px,py,&x,&y)) {
+    {
+        /* Color only, outside rolls: draw the jet between its last two logic
+           positions by the display frames since the step (0, 1 or 2 of 3).
+           This lags the logic by one step (about 50 ms) but moves every
+           frame instead of in 2-pixel jumps 20 times a second. */
+        uint8_t f=logic_divider;
+        if(_cpu==CGB_TYPE && !roll_active && f<3) {
+            draw_x=prev_px+(int8_t)(((int16_t)px-prev_px)*f/3);
+            draw_y=prev_py+(int8_t)(((int16_t)py-prev_py)*f/3);
+        } else {draw_x=px;draw_y=py;}
+    }
+    if((_cpu!=CGB_TYPE || !invincible || (invincible&4)) && roll_point(draw_x,draw_y,&x,&y)) {
         uint8_t pose=(keys&J_DOWN ? 5 : keys&J_UP ? 10 : 0)+bank_stage;
         aircraft_player(pose);
         player(player_tile,x,y);
