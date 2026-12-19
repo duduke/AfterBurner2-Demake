@@ -347,7 +347,7 @@ static uint8_t projectile_axis(uint8_t origin,uint8_t target,uint8_t age,uint8_t
     return target<origin ? origin-offset : origin+offset;
 }
 void update(uint8_t keys,uint8_t pressed) {
-    uint8_t i,j;
+    uint8_t i,j,threat;
     Enemy *e;
     if(landing_stage()) {
         uint8_t old_state=landing_state,old_ammo=ammo;
@@ -429,6 +429,7 @@ void update(uint8_t keys,uint8_t pressed) {
         update_waves();
         if(stage_due) return;
     }
+    threat=difficulty+STAGE_TIER(stage_id);
     for(i=0;i<2;i++) {
         e=&enemies[i];
         if(!e->active || e->boom || e->delay) selected_targets&=~(1u<<i);
@@ -454,8 +455,9 @@ void update(uint8_t keys,uint8_t pressed) {
            distance(e->y,reticle_y)<=enemy_half_height(e)+4) selected_targets|=1u<<i;
         /* Incoming fighters attack head-on; overtakers fire from behind and ahead. */
         if(e->age==(e->direction ? 32 : 12) ||
-           (difficulty!=DIFFICULTY_EASY && e->age==(e->direction ? 80 : 70)) ||
-           (difficulty==DIFFICULTY_HARD && e->age==(e->direction ? 56 : 41))) {
+           (threat>=1 && e->age==(e->direction ? 80 : 70)) ||
+           (threat>=2 && e->age==(e->direction ? 56 : 41)) ||
+           (threat>=3 && e->age==(e->direction ? 104 : 96))) {
             for(j=0;j<2;j++) if(!incoming[j].active) {
                 Incoming *p=&incoming[j];
                 p->active=1; p->age=0; p->x=p->origin_x=e->x; p->y=p->origin_y=e->y;

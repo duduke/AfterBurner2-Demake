@@ -97,7 +97,7 @@ void player_hit(void) BANKED {
     static const uint8_t hit_grace[DIFFICULTY_COUNT]={90,60,42};
     uint8_t x,y;
     if(invincible || !health) return;
-    health--;invincible=hit_grace[difficulty];
+    health--;invincible=hit_grace[difficulty]-STAGE_TIER(stage_id)*8;
     if(health) {audio_sfx(2);return;}
     if(roll_active && roll_point(px,py,&x,&y)) {
         px=x<16 ? 16 : x>144 ? 144 : x;
