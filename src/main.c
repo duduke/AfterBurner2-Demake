@@ -37,6 +37,11 @@ volatile uint8_t stage_due, stage_loading;
 volatile uint16_t stage_frames;
 uint16_t stage_time;
 uint8_t landing_state,landing_ammo,landing_x,landing_y;
+/* Canyon scrape window, in logic steps: >CANYON_NUDGE still sliding clear,
+   1..CANYON_NUDGE a second touch costs health, 0 nothing recent. */
+static uint8_t canyon_scrape;
+#define CANYON_SCRAPE 30u
+#define CANYON_NUDGE 20u
 #define LAND_ALIGN 160u
 #define LAND_FLARE 470u
 #define LAND_TOUCHDOWN 500u
@@ -138,7 +143,7 @@ static void next_stage(void) {
     } else {
         stage_id++; audio_stage(stage_id); stage_frames=0; stage_time=0; stage_due=0;
         begin_waves(!stage_services[stage_id] && stage_id!=7 && stage_id!=15);
-        world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30;
+        world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30; canyon_scrape=0;
         if(landing_stage()) {
             landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py;
         } else if(stage_services[stage_id]) ammo=12;
@@ -154,7 +159,7 @@ static void reset_game(void) {
     if(_cpu==CGB_TYPE) {set_bkg_palette(7,1,hud_pal);sprites_init_colors();}
     sprites_ready=0;
     SHOW_SPRITES;
-    px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0;
+    px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0; canyon_scrape=0;
     world_bank=0; world_phase=0; bank_amount=0; bank_stage=0;
     world_view=255; stage_id=0; stage_frames=0; stage_time=0; stage_due=0;
     roll_cancel();world_roll=255;
@@ -311,7 +316,7 @@ static void continue_game(void) {
     sprites_ready=0;
     logic_due=0;logic_divider=0;input_pending=0;
     for(i=0;i<40;i++) hide_sprite(i);
-    health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;
+    health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;canyon_scrape=0;
     bank_amount=0;bank_stage=0;world_bank=0;player_pose=255;
     death_frames=0;death_pose=255;
     scene();hud();stage_loading=0;state=1;DISPLAY_ON;
@@ -394,14 +399,27 @@ void update(uint8_t keys,uint8_t pressed) {
             if(bank_amount<target) bank_amount=target;
         }
         bank_stage=bank_amount<0 ? (bank_amount<=-10 ? 2 : 1) : bank_amount>0 ? (bank_amount>=10 ? 4 : 3) : 0;
+        /* In canyons, stop at the middle bank angle. Full bank tilts the walls
+           around the horizon far enough to swing them across the jet. */
+        if((stage_id==7 || stage_id==15) && (bank_stage==2 || bank_stage==4)) bank_stage--;
     }
     /* The aiming point follows the player; missile lock never moves it. */
     reticle_x=aim_x(); reticle_y=py-24;
     if(invincible) invincible--;
     if(cooldown) cooldown--;
-    if((stage_id==7 || stage_id==15) && canyon_contact()) {
-        player_hit();if(state==5) return;
+    if((stage_id==7 || stage_id==15) && canyon_contact(0)) {
+        if(!canyon_scrape || canyon_scrape>CANYON_NUDGE) {
+            /* First touch scrapes: slide toward open air instead of losing
+               health. Keep sliding for the first half second after it. */
+            int8_t push=!canyon_contact(-8) ? -4 : !canyon_contact(8) ? 4 : px<80 ? 4 : -4;
+            px=push<0 ? (px>44 ? px-4 : 40) : (px<116 ? px+4 : 120);
+            if(!canyon_scrape) {canyon_scrape=CANYON_SCRAPE;sound(1);}
+        } else {
+            canyon_scrape=0;
+            player_hit();if(state==5) return;
+        }
     }
+    if(canyon_scrape) canyon_scrape--;
     if(stage_services[stage_id] || (stage_id==0 && stage_time<180)) {
         clear_combat(); frame++; tick++; return;
     }
