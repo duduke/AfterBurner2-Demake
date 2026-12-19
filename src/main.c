@@ -39,7 +39,7 @@ uint16_t stage_time;
 uint8_t landing_state,landing_ammo,landing_x,landing_y;
 /* Canyon scrape window, in logic steps: >CANYON_NUDGE still sliding clear,
    1..CANYON_NUDGE a second touch costs health, 0 nothing recent. */
-static uint8_t canyon_scrape;
+static uint8_t canyon_scrape,canyon_clean;
 #define CANYON_SCRAPE 30u
 #define CANYON_NUDGE 20u
 #define LAND_ALIGN 160u
@@ -135,6 +135,8 @@ static void next_stage(void) {
     uint8_t i;
     stage_loading=1; video_off(); clear_combat();roll_cancel();world_roll=255;
     sprites_ready=0;
+    /* A canyon run with no scrape and no hit earns a bonus. */
+    if((stage_id==7 || stage_id==15) && canyon_clean) score+=200;
     logic_due=0;logic_divider=0;input_pending=0;
     for(i=0;i<40;i++) if(stage_id!=22 || (i>=12 && i<32) || i>=36) hide_sprite(i);
     if(stage_id==22) {
@@ -143,7 +145,7 @@ static void next_stage(void) {
     } else {
         stage_id++; audio_stage(stage_id); stage_frames=0; stage_time=0; stage_due=0;
         begin_waves(!stage_services[stage_id] && stage_id!=7 && stage_id!=15);
-        world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30; canyon_scrape=0;
+        world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30; canyon_scrape=0; canyon_clean=1;
         if(landing_stage()) {
             landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py;
         } else if(stage_services[stage_id]) ammo=12;
@@ -308,6 +310,8 @@ __endasm;
 }
 static void kill(uint8_t i) {
     enemies[i].boom=18; score+=10; sound(2);
+    /* Double kill: the other jet of the pair is still exploding. */
+    if(enemies[i^1].active && enemies[i^1].boom) score+=20;
     selected_targets&=~(1u<<i); refresh_lock();
 }
 static void continue_game(void) {
@@ -414,9 +418,9 @@ void update(uint8_t keys,uint8_t pressed) {
                health. Keep sliding for the first half second after it. */
             int8_t push=!canyon_contact(-8) ? -4 : !canyon_contact(8) ? 4 : px<80 ? 4 : -4;
             px=push<0 ? (px>44 ? px-4 : 40) : (px<116 ? px+4 : 120);
-            if(!canyon_scrape) {canyon_scrape=CANYON_SCRAPE;sound(1);}
+            if(!canyon_scrape) {canyon_scrape=CANYON_SCRAPE;canyon_clean=0;sound(1);}
         } else {
-            canyon_scrape=0;
+            canyon_scrape=0;canyon_clean=0;
             player_hit();if(state==5) return;
         }
     }

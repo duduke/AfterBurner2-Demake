@@ -11,6 +11,9 @@ extern uint8_t spawn_timer,wave,wave_index,ammo,stage_id;
 extern volatile uint8_t stage_due;
 volatile uint8_t stage_wave_goal;
 uint8_t stage_waves_completed,wave_in_progress;
+/* Set by player_hit; a wave cleared without it earns a bonus. */
+uint8_t wave_damaged;
+extern uint16_t score;
 uint8_t difficulty=DIFFICULTY_NORMAL;
 static uint16_t wave_rng;
 
@@ -74,6 +77,7 @@ void update_waves(void) BANKED {
     if(wave_in_progress) {
         if(stage_waves_completed+1==stage_wave_goal && (incoming[0].active || incoming[1].active)) return;
         wave_in_progress=0;
+        if(!wave_damaged) score+=50;
         if(++stage_waves_completed==stage_wave_goal) {
             stage_due=1;
             return;
@@ -92,7 +96,7 @@ void update_waves(void) BANKED {
         enemy->delay=i ? shape[1] : 0;
         enemy->bank=((enemy->lane<0)==enemy->direction) ? 1 : 2;
     }
-    wave_in_progress=1;
+    wave_in_progress=1;wave_damaged=0;
     wave_index++;wave++;spawn_timer=40;
     if(wave>1 && ammo<10) ammo+=3;
 }
@@ -109,7 +113,7 @@ void player_hit(void) BANKED {
     static const uint8_t hit_grace[DIFFICULTY_COUNT]={90,60,42};
     uint8_t x,y;
     if(invincible || !health) return;
-    health--;invincible=hit_grace[difficulty]-STAGE_TIER(stage_id)*8;
+    health--;wave_damaged=1;invincible=hit_grace[difficulty]-STAGE_TIER(stage_id)*8;
     if(health) {audio_sfx(2);return;}
     if(roll_active && roll_point(px,py,&x,&y)) {
         px=x<16 ? 16 : x>144 ? 144 : x;
