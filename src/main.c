@@ -38,24 +38,10 @@ volatile uint8_t stage_due, stage_loading;
 volatile uint16_t stage_frames;
 uint16_t stage_time;
 uint8_t landing_state,landing_ammo,landing_x,landing_y;
-/* Canyon scrape window, in logic steps: >CANYON_NUDGE still sliding clear,
-   1..CANYON_NUDGE a second touch costs health, 0 nothing recent. */
-static uint8_t canyon_scrape,canyon_clean;
-/* Player position at the start of the last logic step. On Color the jet is
-   drawn between this and the current position, so it moves every frame. */
-static uint8_t prev_px=80,prev_py=88;
 /* Original Game Boy: the sprite list changes only when a logic step ran or
    the input changed, so frames in between keep the last list instead of
    rebuilding it. Cleared wherever the sprites are hidden. */
 static uint8_t sprites_built,built_tick,built_keys;
-#define CANYON_SCRAPE 30u
-#define CANYON_NUDGE 20u
-#define LAND_ALIGN 160u
-#define LAND_FLARE 470u
-#define LAND_TOUCHDOWN 500u
-#define LAND_REARM 560u
-#define LAND_TAKEOFF 780u
-#define SERVICE_END 896u
 int8_t bank_amount;
 uint8_t bank_stage;
 uint8_t wave_index, reticle_x, reticle_y;
@@ -364,32 +350,10 @@ void update(uint8_t keys,uint8_t pressed) {
     Enemy *e;
     prev_px=px;prev_py=py;
     if(landing_stage()) {
-        uint8_t old_state=landing_state,old_ammo=ammo;
-        /* The player flies the approach, graded by time inside the drifting
-           guide box. Autopilot flares, lands and rearms; a better approach
-           reloads faster and scores a bonus. Rolls stay disabled. */
-        bank_amount=0; invincible=0;
-        landing_state=0;
-        if(stage_time<LAND_FLARE) landing_track();
-        else {
-            keys&=~(J_LEFT|J_RIGHT|J_UP|J_DOWN);
-            px=landing_glide(px,80);
-            py=landing_glide(py,stage_time<LAND_TOUCHDOWN ? 78+(stage_time-LAND_ALIGN)*24/(LAND_TOUCHDOWN-LAND_ALIGN) : 102);
-        }
-        if(stage_time>=LAND_TOUCHDOWN) {
-            landing_state=1;
-            if(!landing_reload) landing_reload=landing_grade();
-        }
-        if(stage_time>=LAND_REARM) {
-            uint8_t loaded=landing_ammo+1+(stage_time-LAND_REARM)/landing_reload;
-            ammo=loaded>12 ? 12 : loaded;
-            landing_state=ammo==12 ? 3 : 2;
-        }
-        if(stage_id==2 && stage_time>=LAND_TAKEOFF) {
-            landing_state=4;
-            py=102-(stage_time-LAND_TAKEOFF)*26/(SERVICE_END-LAND_TAKEOFF);
-        }
-        if(old_state!=landing_state || old_ammo!=ammo) hud();
+        /* Flown approach, autopilot flare, landing and rearm (stage_extras). */
+        uint8_t flags=landing_step();
+        if(flags&LANDING_AUTOPILOT) keys&=~(J_LEFT|J_RIGHT|J_UP|J_DOWN);
+        if(flags&LANDING_HUD) hud();
     }
     if(stage_id==0 && stage_time<180) {
         /* Scripted catapult climb; the carrier passes underneath and behind. */
@@ -423,21 +387,12 @@ void update(uint8_t keys,uint8_t pressed) {
     reticle_x=aim_x(); reticle_y=py-24;
     if(invincible) invincible--;
     if(cooldown) cooldown--;
-    if((stage_id==7 || stage_id==15) && canyon_contact(0)) {
-        if(!canyon_scrape || canyon_scrape>CANYON_NUDGE) {
-            /* First touch scrapes: slide toward open air instead of losing
-               health. Keep sliding for the first half second after it. */
-            int8_t push=!canyon_contact(-8) ? -4 : !canyon_contact(8) ? 4 : px<80 ? 4 : -4;
-            px=push<0 ? (px>44 ? px-4 : 40) : (px<116 ? px+4 : 120);
-            if(!canyon_scrape) {canyon_scrape=CANYON_SCRAPE;canyon_clean=0;sound(1);}
-        } else {
-            canyon_scrape=0;canyon_clean=0;
-            player_hit();if(state==5) return;
-        }
+    if((stage_id==7 || stage_id==15) && canyon_contact(0) && canyon_touch()) {
+        player_hit();if(state==5) return;
     }
     if(canyon_scrape) canyon_scrape--;
     if(stage_services[stage_id] || (stage_id==0 && stage_time<180)) {
-        if(refuel_stage() && refuel_update()) hud();
+        if(refuel_update()) hud();
         clear_combat(); frame++; tick++; return;
     }
     twist_update();
@@ -596,15 +551,9 @@ void render(uint8_t keys) {
     /* Prioritize player and incoming threats when sprite scanlines are crowded. */
     sprite_count=0;
     {
-        /* Color only, outside rolls: draw the jet between its last two logic
-           positions by the display frames since the step (0, 1 or 2 of 3).
-           This lags the logic by one step (about 50 ms) but moves every
-           frame instead of in 2-pixel jumps 20 times a second. */
-        uint8_t f=logic_divider;
-        if(_cpu==CGB_TYPE && !roll_active && f<3) {
-            draw_x=prev_px+(int8_t)(((int16_t)px-prev_px)*f/3);
-            draw_y=prev_py+(int8_t)(((int16_t)py-prev_py)*f/3);
-        } else {draw_x=px;draw_y=py;}
+        /* On Color the jet is drawn between logic steps (stage_extras). */
+        uint16_t pos=player_draw_pos();
+        draw_x=(uint8_t)pos;draw_y=pos>>8;
     }
     if((_cpu!=CGB_TYPE || !invincible || (invincible&4)) && roll_point(draw_x,draw_y,&x,&y)) {
         uint8_t pose=(keys&J_DOWN ? 5 : keys&J_UP ? 10 : 0)+bank_stage;
@@ -615,12 +564,8 @@ void render(uint8_t keys) {
         sprite(32,32,px-10,py+8,0); sprite(33,32,px+3,py+8,0);
         sprite(34,33,px-8,py+12,0); sprite(35,33,px,py+12,0);
     }
-    /* Approach guide: the two lock-box corners around the glide point. */
-    if(landing_stage() && stage_time<LAND_FLARE && roll_point(guide_x,guide_y,&x,&y)) {
-        sprite(32,38,x-14,y-12,3); sprite(33,41,x+6,y+4,3);
-    }
-    /* Refueling basket: the same corners around the drifting target. */
-    if(refuel_stage() && roll_point(basket_x,basket_y,&x,&y)) {
+    /* Landing guide or refueling basket: two lock-box corners. */
+    if(service_marker() && roll_point(marker_x,marker_y,&x,&y)) {
         sprite(32,38,x-14,y-12,3); sprite(33,41,x+6,y+4,3);
     }
     for(i=0;i<2;i++) {
