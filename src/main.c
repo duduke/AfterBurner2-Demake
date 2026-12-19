@@ -44,6 +44,10 @@ static uint8_t canyon_scrape,canyon_clean;
 /* Player position at the start of the last logic step. On Color the jet is
    drawn between this and the current position, so it moves every frame. */
 static uint8_t prev_px=80,prev_py=88;
+/* Original Game Boy: the sprite list changes only when a logic step ran or
+   the input changed, so frames in between keep the last list instead of
+   rebuilding it. Cleared wherever the sprites are hidden. */
+static uint8_t sprites_built,built_tick,built_keys;
 #define CANYON_SCRAPE 30u
 #define CANYON_NUDGE 20u
 #define LAND_ALIGN 160u
@@ -139,7 +143,7 @@ static void scene(void) {
 static void next_stage(void) {
     uint8_t i;
     stage_loading=1; video_off(); clear_combat();roll_cancel();world_roll=255;
-    sprites_ready=0;
+    sprites_ready=0;sprites_built=0;
     /* A canyon run with no scrape and no hit earns a bonus. */
     if((stage_id==7 || stage_id==15) && canyon_clean) score+=200;
     logic_due=0;logic_divider=0;input_pending=0;
@@ -164,7 +168,7 @@ static void reset_game(void) {
     uint8_t was_on=LCDC_REG&LCDCF_ON;
     stage_loading=1; video_off();
     if(_cpu==CGB_TYPE) {set_bkg_palette(7,1,hud_pal);sprites_init_colors();}
-    sprites_ready=0;
+    sprites_ready=0;sprites_built=0;
     SHOW_SPRITES;
     px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0; canyon_scrape=0; prev_px=80; prev_py=88;
     world_bank=0; world_phase=0; bank_amount=0; bank_stage=0;
@@ -322,7 +326,7 @@ static void kill(uint8_t i) {
 static void continue_game(void) {
     uint8_t i;
     stage_loading=1;video_off();clear_combat();roll_cancel();world_roll=255;
-    sprites_ready=0;
+    sprites_ready=0;sprites_built=0;
     logic_due=0;logic_divider=0;input_pending=0;
     for(i=0;i<40;i++) hide_sprite(i);
     health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;canyon_scrape=0;prev_px=80;prev_py=88;
@@ -332,7 +336,7 @@ static void continue_game(void) {
 }
 static void show_death_menu(void) {
     uint8_t i,y;
-    state=3;menu_choice=0;video_off();sprites_ready=0;
+    state=3;menu_choice=0;video_off();sprites_ready=0;sprites_built=0;
     for(i=0;i<40;i++) hide_sprite(i);
     for(i=0;i<18;i++) textbuf[i]=FONT_BASE;
     for(y=4;y<16;y++) set_bkg_tiles(1,y,18,1,textbuf);
@@ -585,6 +589,10 @@ void render(uint8_t keys) {
     if(stage_id==0 && stage_time<180) keys=J_DOWN;
     if(landing_stage() && (landing_state || stage_time>=LAND_FLARE)) keys=landing_state==4 || landing_state==0 ? J_DOWN : 0;
     if(roll_prepare()) {player_pose=255;enemy_visual[0]=enemy_visual[1]=255;}
+    /* Original Game Boy only. Rolls, the pillar canyon, landings and
+       refueling animate between steps, so they always rebuild. */
+    if(_cpu==CGB_TYPE || !sprites_built || built_tick!=tick || built_keys!=keys ||
+       roll_active || stage_id==15 || landing_stage() || refuel_stage()) {
     /* Prioritize player and incoming threats when sprite scanlines are crowded. */
     sprite_count=0;
     {
@@ -651,6 +659,8 @@ void render(uint8_t keys) {
     }
     if(_cpu==CGB_TYPE) render_weapons();
     sprites_flush();
+    sprites_built=1;built_tick=tick;built_keys=keys;
+    }
     {
         uint8_t bank=bank_stage;
         uint8_t view=scene_view();
@@ -736,7 +746,7 @@ void main(void) {
             }
             if(state==1) render(keys);
             else if(state==5) {
-                sprites_ready=0;
+                sprites_ready=0;sprites_built=0;
                 for(i=0;i<40;i++) hide_sprite(i);
                 hud();
             }
