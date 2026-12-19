@@ -15,6 +15,7 @@
 #include "font.h"
 #include "combat.h"
 #include "canyon.h"
+#include "stage_extras.h"
 #include "aircraft.h"
 
 /* Gameplay uses the same VBlank-paced clock on both CPU speeds. */
@@ -106,7 +107,7 @@ static void sound(uint8_t kind) {
 }
 static uint8_t landing_stage(void) { return stage_id==2 || stage_id==22; }
 static void hud(void) {
-    hud_state.status=incoming[0].active || incoming[1].active ? 1 : landing_stage() ? 2+landing_state : stage_services[stage_id] ? 7 : lock<2 ? 8 : (stage_id==7 || stage_id==15) ? 9 : 0;
+    hud_state.status=incoming[0].active || incoming[1].active ? 1 : landing_stage() ? (landing_state==0 && landing_on ? 10 : 2+landing_state) : stage_services[stage_id] ? 7 : lock<2 ? 8 : (stage_id==7 || stage_id==15) ? 9 : 0;
     hud_update();
 }
 static uint8_t scene_view(void) { return stage_id==0 && stage_time>=180 ? 23 : stage_id; }
@@ -147,7 +148,7 @@ static void next_stage(void) {
         begin_waves(!stage_services[stage_id] && stage_id!=7 && stage_id!=15);
         world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30; canyon_scrape=0; canyon_clean=1;
         if(landing_stage()) {
-            landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py;
+            landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py; landing_begin();
         } else if(stage_services[stage_id]) ammo=12;
         scene(); hud();
     }
@@ -355,22 +356,23 @@ void update(uint8_t keys,uint8_t pressed) {
     Enemy *e;
     if(landing_stage()) {
         uint8_t old_state=landing_state,old_ammo=ammo;
-        /* Autopilot aligns, descends, flares, then stops on the runway/deck.
-           Rearm only after touchdown and a short ground-service delay. */
-        keys&=~(J_LEFT|J_RIGHT|J_UP|J_DOWN);
+        /* The player flies the approach, graded by time inside the drifting
+           guide box. Autopilot flares, lands and rearms; a better approach
+           reloads faster and scores a bonus. Rolls stay disabled. */
         bank_amount=0; invincible=0;
         landing_state=0;
-        if(stage_time<LAND_ALIGN) {
-            /* |80-x| <= 40 and stage_time < 160, so 16-bit products fit. */
-            px=landing_x+(int16_t)((80-(int16_t)landing_x)*(int16_t)stage_time)/(int16_t)LAND_ALIGN;
-            py=landing_y+(int16_t)((78-(int16_t)landing_y)*(int16_t)stage_time)/(int16_t)LAND_ALIGN;
-        } else {
-            px=80;
-            py=stage_time<LAND_TOUCHDOWN ? 78+(stage_time-LAND_ALIGN)*24/(LAND_TOUCHDOWN-LAND_ALIGN) : 102;
+        if(stage_time<LAND_FLARE) landing_track();
+        else {
+            keys&=~(J_LEFT|J_RIGHT|J_UP|J_DOWN);
+            px=landing_glide(px,80);
+            py=landing_glide(py,stage_time<LAND_TOUCHDOWN ? 78+(stage_time-LAND_ALIGN)*24/(LAND_TOUCHDOWN-LAND_ALIGN) : 102);
         }
-        if(stage_time>=LAND_TOUCHDOWN) landing_state=1;
+        if(stage_time>=LAND_TOUCHDOWN) {
+            landing_state=1;
+            if(!landing_reload) landing_reload=landing_grade();
+        }
         if(stage_time>=LAND_REARM) {
-            uint8_t loaded=landing_ammo+1+(stage_time-LAND_REARM)/15;
+            uint8_t loaded=landing_ammo+1+(stage_time-LAND_REARM)/landing_reload;
             ammo=loaded>12 ? 12 : loaded;
             landing_state=ammo==12 ? 3 : 2;
         }
@@ -574,7 +576,7 @@ void render(uint8_t keys) {
     uint8_t i,base,x,y;
     Enemy *e;
     if(stage_id==0 && stage_time<180) keys=J_DOWN;
-    if(landing_stage()) keys=landing_state==4 || (landing_state==0 && stage_time>=LAND_FLARE) ? J_DOWN : landing_state==0 ? J_UP : 0;
+    if(landing_stage() && (landing_state || stage_time>=LAND_FLARE)) keys=landing_state==4 || landing_state==0 ? J_DOWN : 0;
     if(roll_prepare()) {player_pose=255;enemy_visual[0]=enemy_visual[1]=255;}
     /* Prioritize player and incoming threats when sprite scanlines are crowded. */
     sprite_count=0;
@@ -586,6 +588,10 @@ void render(uint8_t keys) {
     if(landing_stage() && landing_state>=1 && landing_state<=3) {
         sprite(32,32,px-10,py+8,0); sprite(33,32,px+3,py+8,0);
         sprite(34,33,px-8,py+12,0); sprite(35,33,px,py+12,0);
+    }
+    /* Approach guide: the two lock-box corners around the glide point. */
+    if(landing_stage() && stage_time<LAND_FLARE && roll_point(guide_x,guide_y,&x,&y)) {
+        sprite(32,38,x-14,y-12,3); sprite(33,41,x+6,y+4,3);
     }
     for(i=0;i<2;i++) {
         if(incoming[i].active && roll_point(incoming[i].x,incoming[i].y,&x,&y)) sprite(29+i,incoming[i].age<28 ? 30 : 31,x-4,y-4,2);

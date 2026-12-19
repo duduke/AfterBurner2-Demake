@@ -26,6 +26,6 @@ void hud_update(void) BANKED {
     if(!valid || hud_state.ammo!=previous.ammo) number(4,1,hud_state.ammo,2);
     if(!valid || hud_state.stage!=previous.stage) number(12,1,hud_state.stage+1,2);
     if(!valid || status!=previous.status)
-        label(15,1,status==1 ? "WARN" : status==2 ? "APPR" : status==3 ? "LAND" : status==4 ? "LOAD" : status==5 ? "RDY " : status==6 ? "LIFT" : status==7 ? "FUEL" : status==8 ? "LOCK" : status==9 ? "CNYN" : "    ");
+        label(15,1,status==1 ? "WARN" : status==2 ? "APPR" : status==3 ? "LAND" : status==4 ? "LOAD" : status==5 ? "RDY " : status==6 ? "LIFT" : status==7 ? "FUEL" : status==8 ? "LOCK" : status==9 ? "CNYN" : status==10 ? "ON  " : status==11 ? "FILL" : "    ");
     previous=hud_state;valid=1;
 }
