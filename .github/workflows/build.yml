@@ -44,5 +44,7 @@ jobs:
           name: afterburner-build
           path: |
             build/afterburner.gb
+            build/afterburner.map
+            build/afterburner.noi
             build/*.png
           if-no-files-found: ignore
