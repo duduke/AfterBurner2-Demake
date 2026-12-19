@@ -17,7 +17,7 @@ assets: src/assets.h
 src/assets.h src/assets.c src/aircraft_colors.h: tools/generate_assets.py tools/generate_stages.py tools/graphics_layout.py tools/aircraft_details.py tools/canyon_geometry.py
 	$(PYTHON) $<
 
-SOURCES := src/ending.c src/ending_art.c src/enhancement_art.c src/main.c src/pillar_art.c src/pillar_roll_art.c src/canyon_pillars.c src/canyon.c src/intro.c src/intro_art.c src/audio_tracks.c src/aircraft.c src/aircraft_transfer.c src/combat.c src/font.c src/hud.c src/menu.c src/audio.c src/scenery.c src/scenery_queue.c src/scenery_dma.c src/scenery_dma_commit.c src/roll.c src/roll_math.c src/sprites.c src/sprite_commit.c src/assets.c assets/music/afterburner.c $(MUSIC_PATTERNS) $(MUSIC_LIBRARY) $(STAGES) $(ROLLS) $(AIRCRAFT) $(ENHANCEMENTS) $(MOTION)
+SOURCES := src/stage_extras.c src/ending.c src/ending_art.c src/enhancement_art.c src/main.c src/pillar_art.c src/pillar_roll_art.c src/canyon_pillars.c src/canyon.c src/intro.c src/intro_art.c src/audio_tracks.c src/aircraft.c src/aircraft_transfer.c src/combat.c src/font.c src/hud.c src/menu.c src/audio.c src/scenery.c src/scenery_queue.c src/scenery_dma.c src/scenery_dma_commit.c src/roll.c src/roll_math.c src/sprites.c src/sprite_commit.c src/assets.c assets/music/afterburner.c $(MUSIC_PATTERNS) $(MUSIC_LIBRARY) $(STAGES) $(ROLLS) $(AIRCRAFT) $(ENHANCEMENTS) $(MOTION)
 OBJECTS := $(patsubst %.c,build/obj/%.o,$(SOURCES))
 HEADERS := $(wildcard src/*.h) assets/music/music_data.h vendor/hugedriver/include/hUGEDriver.h
 

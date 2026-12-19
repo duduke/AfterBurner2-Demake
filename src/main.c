@@ -15,6 +15,7 @@
 #include "font.h"
 #include "combat.h"
 #include "canyon.h"
+#include "stage_extras.h"
 #include "aircraft.h"
 
 /* Gameplay uses the same VBlank-paced clock on both CPU speeds. */
@@ -37,12 +38,10 @@ volatile uint8_t stage_due, stage_loading;
 volatile uint16_t stage_frames;
 uint16_t stage_time;
 uint8_t landing_state,landing_ammo,landing_x,landing_y;
-#define LAND_ALIGN 160u
-#define LAND_FLARE 470u
-#define LAND_TOUCHDOWN 500u
-#define LAND_REARM 560u
-#define LAND_TAKEOFF 780u
-#define SERVICE_END 896u
+/* Original Game Boy: the sprite list changes only when a logic step ran or
+   the input changed, so frames in between keep the last list instead of
+   rebuilding it. Cleared wherever the sprites are hidden. */
+static uint8_t sprites_built,built_tick,built_keys;
 int8_t bank_amount;
 uint8_t bank_stage;
 uint8_t wave_index, reticle_x, reticle_y;
@@ -100,8 +99,9 @@ static void sound(uint8_t kind) {
     audio_sfx(kind);
 }
 static uint8_t landing_stage(void) { return stage_id==2 || stage_id==22; }
+static uint8_t refuel_stage(void) { return stage_services[stage_id] && !landing_stage(); }
 static void hud(void) {
-    hud_state.status=incoming[0].active || incoming[1].active ? 1 : landing_stage() ? 2+landing_state : stage_services[stage_id] ? 7 : lock<2 ? 8 : (stage_id==7 || stage_id==15) ? 9 : 0;
+    hud_state.status=incoming[0].active || incoming[1].active ? 1 : landing_stage() ? (landing_state==0 && landing_on ? 10 : 2+landing_state) : stage_services[stage_id] ? (refuel_on ? 11 : 7) : lock<2 ? 8 : (stage_id==7 || stage_id==15) ? 9 : 0;
     hud_update();
 }
 static uint8_t scene_view(void) { return stage_id==0 && stage_time>=180 ? 23 : stage_id; }
@@ -129,7 +129,9 @@ static void scene(void) {
 static void next_stage(void) {
     uint8_t i;
     stage_loading=1; video_off(); clear_combat();roll_cancel();world_roll=255;
-    sprites_ready=0;
+    sprites_ready=0;sprites_built=0;
+    /* A canyon run with no scrape and no hit earns a bonus. */
+    if((stage_id==7 || stage_id==15) && canyon_clean) score+=200;
     logic_due=0;logic_divider=0;input_pending=0;
     for(i=0;i<40;i++) if(stage_id!=22 || (i>=12 && i<32) || i>=36) hide_sprite(i);
     if(stage_id==22) {
@@ -138,10 +140,10 @@ static void next_stage(void) {
     } else {
         stage_id++; audio_stage(stage_id); stage_frames=0; stage_time=0; stage_due=0;
         begin_waves(!stage_services[stage_id] && stage_id!=7 && stage_id!=15);
-        world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30;
+        world_bank=0; bank_stage=0; bank_amount=0; spawn_timer=30; canyon_scrape=0; canyon_clean=1;
         if(landing_stage()) {
-            landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py;
-        } else if(stage_services[stage_id]) ammo=12;
+            landing_state=0; landing_ammo=ammo; landing_x=px; landing_y=py; landing_begin();
+        } else if(stage_services[stage_id]) refuel_begin();
         scene(); hud();
     }
     if(_cpu==CGB_TYPE) sprites_init_colors();
@@ -152,9 +154,9 @@ static void reset_game(void) {
     uint8_t was_on=LCDC_REG&LCDCF_ON;
     stage_loading=1; video_off();
     if(_cpu==CGB_TYPE) {set_bkg_palette(7,1,hud_pal);sprites_init_colors();}
-    sprites_ready=0;
+    sprites_ready=0;sprites_built=0;
     SHOW_SPRITES;
-    px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0;
+    px=80; py=88; health=3; ammo=12; score=0; frame=0; tick=0; canyon_scrape=0; prev_px=80; prev_py=88;
     world_bank=0; world_phase=0; bank_amount=0; bank_stage=0;
     world_view=255; stage_id=0; stage_frames=0; stage_time=0; stage_due=0;
     roll_cancel();world_roll=255;
@@ -303,22 +305,24 @@ __endasm;
 }
 static void kill(uint8_t i) {
     enemies[i].boom=18; score+=10; sound(2);
+    /* Double kill: the other jet of the pair is still exploding. */
+    if(enemies[i^1].active && enemies[i^1].boom) score+=20;
     selected_targets&=~(1u<<i); refresh_lock();
 }
 static void continue_game(void) {
     uint8_t i;
     stage_loading=1;video_off();clear_combat();roll_cancel();world_roll=255;
-    sprites_ready=0;
+    sprites_ready=0;sprites_built=0;
     logic_due=0;logic_divider=0;input_pending=0;
     for(i=0;i<40;i++) hide_sprite(i);
-    health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;
+    health=3;ammo=12;px=80;py=88;invincible=120;cooldown=0;spawn_timer=60;canyon_scrape=0;prev_px=80;prev_py=88;
     bank_amount=0;bank_stage=0;world_bank=0;player_pose=255;
     death_frames=0;death_pose=255;
     scene();hud();stage_loading=0;state=1;DISPLAY_ON;
 }
 static void show_death_menu(void) {
     uint8_t i,y;
-    state=3;menu_choice=0;video_off();sprites_ready=0;
+    state=3;menu_choice=0;video_off();sprites_ready=0;sprites_built=0;
     for(i=0;i<40;i++) hide_sprite(i);
     for(i=0;i<18;i++) textbuf[i]=FONT_BASE;
     for(y=4;y<16;y++) set_bkg_tiles(1,y,18,1,textbuf);
@@ -342,33 +346,14 @@ static uint8_t projectile_axis(uint8_t origin,uint8_t target,uint8_t age,uint8_t
     return target<origin ? origin-offset : origin+offset;
 }
 void update(uint8_t keys,uint8_t pressed) {
-    uint8_t i,j;
+    uint8_t i,j,threat;
     Enemy *e;
+    prev_px=px;prev_py=py;
     if(landing_stage()) {
-        uint8_t old_state=landing_state,old_ammo=ammo;
-        /* Autopilot aligns, descends, flares, then stops on the runway/deck.
-           Rearm only after touchdown and a short ground-service delay. */
-        keys&=~(J_LEFT|J_RIGHT|J_UP|J_DOWN);
-        bank_amount=0; invincible=0;
-        landing_state=0;
-        if(stage_time<LAND_ALIGN) {
-            px=landing_x+((int32_t)80-landing_x)*stage_time/LAND_ALIGN;
-            py=landing_y+((int32_t)78-landing_y)*stage_time/LAND_ALIGN;
-        } else {
-            px=80;
-            py=stage_time<LAND_TOUCHDOWN ? 78+(stage_time-LAND_ALIGN)*24/(LAND_TOUCHDOWN-LAND_ALIGN) : 102;
-        }
-        if(stage_time>=LAND_TOUCHDOWN) landing_state=1;
-        if(stage_time>=LAND_REARM) {
-            uint8_t loaded=landing_ammo+1+(stage_time-LAND_REARM)/15;
-            ammo=loaded>12 ? 12 : loaded;
-            landing_state=ammo==12 ? 3 : 2;
-        }
-        if(stage_id==2 && stage_time>=LAND_TAKEOFF) {
-            landing_state=4;
-            py=102-(stage_time-LAND_TAKEOFF)*26/(SERVICE_END-LAND_TAKEOFF);
-        }
-        if(old_state!=landing_state || old_ammo!=ammo) hud();
+        /* Flown approach, autopilot flare, landing and rearm (stage_extras). */
+        uint8_t flags=landing_step();
+        if(flags&LANDING_AUTOPILOT) keys&=~(J_LEFT|J_RIGHT|J_UP|J_DOWN);
+        if(flags&LANDING_HUD) hud();
     }
     if(stage_id==0 && stage_time<180) {
         /* Scripted catapult climb; the carrier passes underneath and behind. */
@@ -394,22 +379,29 @@ void update(uint8_t keys,uint8_t pressed) {
             if(bank_amount<target) bank_amount=target;
         }
         bank_stage=bank_amount<0 ? (bank_amount<=-10 ? 2 : 1) : bank_amount>0 ? (bank_amount>=10 ? 4 : 3) : 0;
+        /* In canyons, stop at the middle bank angle. Full bank tilts the walls
+           around the horizon far enough to swing them across the jet. */
+        if((stage_id==7 || stage_id==15) && (bank_stage==2 || bank_stage==4)) bank_stage--;
     }
     /* The aiming point follows the player; missile lock never moves it. */
     reticle_x=aim_x(); reticle_y=py-24;
     if(invincible) invincible--;
     if(cooldown) cooldown--;
-    if((stage_id==7 || stage_id==15) && canyon_contact()) {
+    if((stage_id==7 || stage_id==15) && canyon_contact(0) && canyon_touch()) {
         player_hit();if(state==5) return;
     }
+    if(canyon_scrape) canyon_scrape--;
     if(stage_services[stage_id] || (stage_id==0 && stage_time<180)) {
+        if(refuel_update()) hud();
         clear_combat(); frame++; tick++; return;
     }
+    twist_update();
     if(spawn_timer) spawn_timer--;
     if(stage_wave_goal && !enemies[0].active && !enemies[1].active && (wave_in_progress || !spawn_timer)) {
         update_waves();
         if(stage_due) return;
     }
+    threat=difficulty+STAGE_TIER(stage_id);
     for(i=0;i<2;i++) {
         e=&enemies[i];
         if(!e->active || e->boom || e->delay) selected_targets&=~(1u<<i);
@@ -435,8 +427,9 @@ void update(uint8_t keys,uint8_t pressed) {
            distance(e->y,reticle_y)<=enemy_half_height(e)+4) selected_targets|=1u<<i;
         /* Incoming fighters attack head-on; overtakers fire from behind and ahead. */
         if(e->age==(e->direction ? 32 : 12) ||
-           (difficulty!=DIFFICULTY_EASY && e->age==(e->direction ? 80 : 70)) ||
-           (difficulty==DIFFICULTY_HARD && e->age==(e->direction ? 56 : 41))) {
+           (threat>=1 && e->age==(e->direction ? 80 : 70)) ||
+           (threat>=2 && e->age==(e->direction ? 56 : 41)) ||
+           (threat>=3 && e->age==(e->direction ? 104 : 96))) {
             for(j=0;j<2;j++) if(!incoming[j].active) {
                 Incoming *p=&incoming[j];
                 p->active=1; p->age=0; p->x=p->origin_x=e->x; p->y=p->origin_y=e->y;
@@ -521,7 +514,7 @@ static void render_weapons(void) {
     }
     if(missile.active && roll_point(missile.x,missile.y,&x,&y)) sprite(27,25,x-4,y-4,2);
     if(missile2.active && roll_point(missile2.x,missile2.y,&x,&y)) sprite(26,25,x-4,y-4,2);
-    if(stage_services[stage_id] || !roll_point(reticle_x,reticle_y,&x,&y)) return;
+    if((stage_services[stage_id] && !refuel_stage()) || !roll_point(reticle_x,reticle_y,&x,&y)) return;
     if(_cpu==CGB_TYPE || selected_targets==3) {
         sprite(28,26,x-4,y-4,lock<2 ? 2 : 0);
     } else {
@@ -546,14 +539,23 @@ static void render_target_boxes(void) {
     }
 }
 void render(uint8_t keys) {
-    uint8_t i,base,x,y;
+    uint8_t i,base,x,y,draw_x,draw_y;
     Enemy *e;
     if(stage_id==0 && stage_time<180) keys=J_DOWN;
-    if(landing_stage()) keys=landing_state==4 || (landing_state==0 && stage_time>=LAND_FLARE) ? J_DOWN : landing_state==0 ? J_UP : 0;
+    if(landing_stage() && (landing_state || stage_time>=LAND_FLARE)) keys=landing_state==4 || landing_state==0 ? J_DOWN : 0;
     if(roll_prepare()) {player_pose=255;enemy_visual[0]=enemy_visual[1]=255;}
+    /* Original Game Boy only. Rolls, the pillar canyon, landings and
+       refueling animate between steps, so they always rebuild. */
+    if(_cpu==CGB_TYPE || !sprites_built || built_tick!=tick || built_keys!=keys ||
+       roll_active || stage_id==15 || landing_stage() || refuel_stage()) {
     /* Prioritize player and incoming threats when sprite scanlines are crowded. */
     sprite_count=0;
-    if((_cpu!=CGB_TYPE || !invincible || (invincible&4)) && roll_point(px,py,&x,&y)) {
+    {
+        /* On Color the jet is drawn between logic steps (stage_extras). */
+        uint16_t pos=player_draw_pos();
+        draw_x=(uint8_t)pos;draw_y=pos>>8;
+    }
+    if((_cpu!=CGB_TYPE || !invincible || (invincible&4)) && roll_point(draw_x,draw_y,&x,&y)) {
         uint8_t pose=(keys&J_DOWN ? 5 : keys&J_UP ? 10 : 0)+bank_stage;
         aircraft_player(pose);
         player(player_tile,x,y);
@@ -561,6 +563,10 @@ void render(uint8_t keys) {
     if(landing_stage() && landing_state>=1 && landing_state<=3) {
         sprite(32,32,px-10,py+8,0); sprite(33,32,px+3,py+8,0);
         sprite(34,33,px-8,py+12,0); sprite(35,33,px,py+12,0);
+    }
+    /* Landing guide or refueling basket: two lock-box corners. */
+    if(service_marker() && roll_point(marker_x,marker_y,&x,&y)) {
+        sprite(32,38,x-14,y-12,3); sprite(33,41,x+6,y+4,3);
     }
     for(i=0;i<2;i++) {
         if(incoming[i].active && roll_point(incoming[i].x,incoming[i].y,&x,&y)) sprite(29+i,incoming[i].age<28 ? 30 : 31,x-4,y-4,2);
@@ -578,6 +584,8 @@ void render(uint8_t keys) {
             continue;
         }
         depth=e->direction ? e->age : 132-e->age;
+        /* Storm and night stages hide or blink jets while they are far. */
+        if(!e->boom && depth<38 && twist_hide_far()) {enemy_visual[i]=255;continue;}
         scale=depth<38 ? 2 : depth<93 ? 1 : 0;
         count=e->boom || depth<38 ? 1 : depth<93 ? 4 : 6;
         visual=e->direction*9+scale*3+e->bank;
@@ -596,6 +604,8 @@ void render(uint8_t keys) {
     }
     if(_cpu==CGB_TYPE) render_weapons();
     sprites_flush();
+    sprites_built=1;built_tick=tick;built_keys=keys;
+    }
     {
         uint8_t bank=bank_stage;
         uint8_t view=scene_view();
@@ -681,7 +691,7 @@ void main(void) {
             }
             if(state==1) render(keys);
             else if(state==5) {
-                sprites_ready=0;
+                sprites_ready=0;sprites_built=0;
                 for(i=0;i<40;i++) hide_sprite(i);
                 hud();
             }
