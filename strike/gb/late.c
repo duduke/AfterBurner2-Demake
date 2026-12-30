@@ -1,11 +1,8 @@
 /* Second half of every frame plus menus and stage flow. Bank 1: runs once the ground stream has finished. */
 #pragma bank 1
 #include "game.h"
-#ifdef CGB
-#define HUDBASE 0x64
-#endif
 uint8_t hud[40],hudshown[40],hudrows; uint8_t en_id[14];
-static uint8_t hudi; static uint8_t sector,dstage; static uint8_t bossw;
+static uint8_t hudi; static uint8_t sector,dstage; static uint8_t bossw; extern uint16_t path6;
 enum{HEAD,OVERT,CROSS,SPLIT,HELIX,DIVE,BOSS};
 static const uint8_t types[8][2]={{0,1},{0,1},{1,0},{1,2},{2,0},{2,1},{1,2},{2,1}};
 static const uint8_t plan[8][24]={
@@ -22,12 +19,25 @@ static uint8_t gl(char c){if(c>='0'&&c<='9')return c-'0';if(c>='A'&&c<='Z')retur
 static void puts_at(uint8_t p,const char*s){while(*s)hud[p++]=gl(*s++);}
 void say(const char*s){uint8_t n=0,i;for(i=20;i<40;i++)hud[i]=38;while(s[n])n++;puts_at(20+((20-n)>>1),s);mesgt=100;hudrows=2;}
 void hud_reset(void){uint8_t i;for(i=0;i<40;i++){hud[i]=38;hudshown[i]=255;}hudrows=1;mesgt=0;}
-static void hud_push(void){ /* at most three changed cells per frame, waiting for the LCD to leave VRAM alone */
-  uint8_t n=0,g=10; while(g--&&n<3&&(uint8_t)(LY_REG-139)>6){ if(++hudi>=40)hudi=0; if(hud[hudi]!=hudshown[hudi]){hudshown[hudi]=hud[hudi]; set_vram_byte((uint8_t*)(0x9800+(hudi<20?hudi:hudi+12)),HUDBASE+hud[hudi]);n++;} }
+#ifdef CGB
+static void hud_push(void){ /* at most two changed cells per frame, waiting for the LCD to leave VRAM alone */
+  uint8_t n=0,g=10; while(g--&&n<2&&(uint8_t)(LY_REG-139)>6){ if(++hudi>=40)hudi=0; if(hud[hudi]!=hudshown[hudi]){hudshown[hudi]=hud[hudi]; set_vram_byte((uint8_t*)(HUDMAP+(hudi<20?hudi:hudi+12)),HUDBASE+hud[hudi]);n++;} }
 }
+#else
+extern uint8_t hqn,hq[8]; /* the floor interrupt owns every HBlank, so changed cells are queued for plat_vbl */
+static void hud_push(void){
+  uint8_t g,n=0; uint8_t*q=hq; if(hqn)return;
+  for(g=hudrows==2?12:5;g&&n<3;g--){ if(++hudi>=40)hudi=0; if(hud[hudi]!=hudshown[hudi]){hudshown[hudi]=hud[hudi]; *q++=hudi<20?hudi:hudi+12; *q++=HUDBASE+hud[hudi]; n++;} }
+  hqn=n;
+}
+#endif
 static void spawn(uint8_t pat,uint8_t i){
   uint8_t k; Enemy*e=en; for(k=0;k<NE;k++,e++)if(!e->on)break; if(k==NE)return;
-  memset(e,0,sizeof(Enemy)); e->on=1;alive++;e->pat=pat;e->mir=i&1;
+  memset(e,0,sizeof(Enemy)); e->on=1;alive++;
+#ifndef CGB
+  e->lk=255;dl[k].k=0;
+#endif
+ e->pat=pat;e->mir=i&1;
   e->type=wave&1; e->boss=0; e->hp=2+(e->type?typB:typA);
 #ifndef CGB
   e->type=0;
@@ -66,28 +76,39 @@ static void director(void){
   if(*p==255){if(alive)return;cleared=1;music_play(4);say("SECTOR CLEAR");add_score(10*(stage+1),0);return;}
   if(*p==BOSS){if(alive)return;bossw=1;music_play(3);say("ENEMY ACE");
 #ifndef CGB
-    DISPLAY_OFF; load_enemy(0,3); LCDC_REG|=0x80;
+    plat_blank(1); load_enemy(0,3); plat_blank(0);
 #endif
   }
   wave++; for(i=0;i<p[1];i++)spawn(p[0],i); wt=130;
 }
 extern uint8_t t_state;
 void late(void){
-  music_fetch(); director(); hud_push();
+#ifdef CGB
+  music_fetch();
+#endif
+  director(); hud_push();
 }
 void load_stage(void){
   uint8_t i;
   typA=types[stage][0];typB=types[stage][1]; if(stage==3||stage==7)typB=3;
-  for(i=0;i<NE;i++)en[i].on=0; for(i=0;i<3;i++)es[i].on=0; for(i=0;i<4;i++)bm[i].t=0; ps[0].on=ps[1].on=0;
+  for(i=0;i<NE;i++){en[i].on=0;
+#ifndef CGB
+    dl[i].k=0;
+#endif
+  } for(i=0;i<3;i++)es[i].on=0; for(i=0;i<4;i++)bm[i].t=0; ps[0].on=ps[1].on=0;
   alive=locks=warn=shake=over=cleared=bossw=roll=rollcd=flash=0; bank=vx=vy=0; plx=80;ply=88;rx=80;ry=50;hy=52;wang=0;wmir=0; wave=255;wt=100;spd=48;heat=48;burnlock=0;inv=60;plpend=0;
   if(ammo<40)ammo=40;
-  for(i=0;i<14;i++)en_id[i]=en_ids[i];
-  plat_load(); vcopy(PATHS_B,PATHS_A,(uint16_t)pathbuf,PATH_BYTES);
-  vcopy(SMALL_B,SMALL_A,0x8000+(ID_SMALL&63)*32u,0);
+  for(i=0;i<14;i++)en_id[i]=en_ids[i]; path6=path_off[6];
+  plat_load();
+#ifdef CGB
+  vcopy(PATHS_B,PATHS_A,(uint16_t)pathbuf,PATH_BYTES);
+#endif
 #ifdef CGB
   load_enemy(0,typA);load_enemy(1,typB); VBK_REG=1;vcopy(SMALL_B,SMALL_A,0x8000+(ID_SMALL-64)*32u,SMALL_N);VBK_REG=0;
 #else
   load_enemy(0,typA); vcopy(SMALL_B,SMALL_A,0x8000+ID_SMALL*32u,SMALL_N);
+#endif
+#ifndef CGB
 #endif
   hud_reset(); music_play(stage&1?2:1);
   { static char b[20]; static const char h[]="SECTOR 1 X3"; for(i=0;i<12;i++)b[i]=h[i]; b[7]='1'+stage;b[10]='1'+lives; say(retry?b:names[stage]); if(!retry)mesgt=130; retry=1; }
@@ -95,7 +116,7 @@ void load_stage(void){
 }
 /* ---- text made of 8x8 objects, used over full-screen pictures ---- */
 static uint8_t on;
-static void otext(uint8_t x,uint8_t y,const char*s){uint8_t*o=(uint8_t*)shadow_OAM+(on<<2);while(*s){if(*s!=' '&&on<40){*o++=y+16;*o++=x+8;*o++=180+gl(*s);*o++=0;on++;}x+=8;s++;}}
+static void otext(uint8_t x,uint8_t y,const char*s){uint8_t*o=(uint8_t*)shadow_OAM+(on<<2);while(*s){if(*s!=' '&&on<40){*o++=y+16;*o++=x+8;*o++=OFONT+gl(*s);*o++=0;on++;}x+=8;s++;}}
 static void onum(uint8_t x,uint8_t y,const uint8_t*d){uint8_t i;static char b[8];for(i=0;i<7;i++)b[i]='0'+d[i];b[7]=0;otext(x,y,b);}
 static void oend(void){uint8_t i;for(i=on<<2;i<160;i++)((uint8_t*)shadow_OAM)[i]=0;on=0;}
 static void tick(void){vsync();GO1();music_fetch();music_tick();prevk=keys;keys=joypad();hit=keys&~prevk;frame++;}

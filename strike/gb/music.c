@@ -11,7 +11,7 @@ void music_play(uint8_t n){
 }
 /* the score lives in switched banks, so the next row is fetched during the late phase */
 void music_fetch(void){if(have||!playing||ri>=rows)return;bcopy(mb,(const uint8_t*)(ma+(ri<<2)),row,4);have=1;}
-static void drum(uint8_t d){
+FN void drum(uint8_t d){
   static const uint8_t v[7]={0,0x41,0x52,0xA2,0xB1,0xC2,0x94},p[7]={0,0x11,0x12,0x56,0x55,0x34,0x20};
   if(d==4||d==3){kick=6;} if(s4)return; NR41_REG=0;NR42_REG=v[d];NR43_REG=p[d];NR44_REG=0x80;
 }

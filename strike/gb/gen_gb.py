@@ -175,11 +175,11 @@ def main():
     slots=2 if CGB else 1; first=24+0; base=24; H.append(f'#define ID_EN {base}\n#define ID_SMALL {base+ne*slots}')
     tot=base+ne*slots+ns; print(MODE,'objects',tot); assert tot<=(128 if CGB else 64),tot
     for k,v in ids.items(): H.append(f'#define ID_{k} {base+ne*slots+v}')
-    pt=paths(); put('PATHS',bytes(sum(pt,[]))); o_=[0]
+    pt=paths(); put('PATHS',bytes(sum(pt,[]))) if CGB else arr('pathbuf',sum(pt,[])); o_=[0]
     for p in pt: o_.append(o_[-1]+len(p))
     arr('path_off',o_[:-1],'uint16_t'); H.append(f'#define PATH_BYTES {o_[-1]}')
     score(); F=font(); put('FONT',b''.join(F)); H.append(f'#define FONT_TILES {len(F)}')
-    an=np.radians([0,6,12,18,24,54,90,126,162]); H.append('extern const int8_t rot_c[9],rot_s[9];'); C.append('const int8_t rot_c[9]={'+','.join(str(int(round(v*64))) for v in np.cos(an))+'},rot_s[9]={'+','.join(str(int(round(v*64))) for v in np.sin(an))+'};')
+    an=np.radians([0,6,12,18,24,54,90,126,162] if CGB else [0,0,4,4,8,8,8,8,8]); H.append('extern const int8_t rot_c[9],rot_s[9];'); C.append('const int8_t rot_c[9]={'+','.join(str(int(round(v*64))) for v in np.cos(an))+'},rot_s[9]={'+','.join(str(int(round(v*64))) for v in np.sin(an))+'};')
     if CGB:
         rgb=pp+[ep[0],ep[1],[(90,30,24),(250,120,30),(255,240,150)],[INK,(60,255,150),(255,70,60)],mp]
         arr('obj_pal',[c15(c) for p in rgb for c in [(0,0,0)]+list(p)],'uint16_t'); arr('en_pal',[c15(c) for p in ep for c in [(0,0,0)]+list(p)],'uint16_t')
