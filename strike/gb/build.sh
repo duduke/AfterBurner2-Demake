@@ -1,0 +1,9 @@
+#!/bin/sh
+# build.sh cgb|dmg  (run from strike/). Needs GBDK-2020 4.5 in $GBDK_HOME
+set -e
+M=$1; G=${GBDK_HOME:-/opt/kit/gbdk}; O=build/$M; L=$G/bin/lcc
+[ -f $O/pack.bin ] || python3 gb/gen_gb.py $M $O
+D=""; F="-Wm-yn$( [ $M = cgb ] && echo REDLINEC || echo REDLINE )"; [ $M = cgb ] && { D="-DCGB"; F="$F -Wm-yC"; }
+for f in core late music plat_$M; do $L $D -I$O -Igb -Wf--opt-code-speed -Wf--max-allocs-per-node3000 -c -o $O/$f.o gb/$f.c & done; $L $D -I$O -Igb -c -o $O/assets.o $O/assets.c & $L $D -I$O -Igb -c -o $O/assets0.o $O/assets0.c & wait
+$L $F -Wm-yt0x19 -Wm-yo256 -Wl-m -Wl-j -o $O/code.gb $O/core.o $O/late.o $O/music.o $O/plat_$M.o $O/assets.o $O/assets0.o
+python3 gb/pack.py $O/code.gb $O/pack.bin build/redline-strike.$( [ $M = cgb ] && echo gbc || echo gb )

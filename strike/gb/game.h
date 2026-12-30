@@ -1,0 +1,30 @@
+#pragma once
+#include <gb/gb.h>
+#include <gb/cgb.h>
+#include <gb/hardware.h>
+#include <gb/isr.h>
+#include <stdint.h>
+#include <string.h>
+#include "assets.h"
+#define NE 5
+#define ABS8(x) ((uint8_t)((int8_t)(x)<0?-(x):(x)))
+typedef struct{ uint8_t on,type,pat,mir; uint16_t t; const uint8_t*path; int8_t px,py; uint8_t fl; int8_t ox,oy; uint8_t hp,lock,mis,flash,fired,boss; uint8_t sx,sy,vis; }Enemy;
+typedef struct{ uint8_t on,t; int8_t x0,y0; uint8_t tx,ty; uint8_t sz; uint8_t sx,sy; }EShot;   /* incoming */
+typedef struct{ uint8_t on,t,tgt,x0,y0,tx,ty; }PShot;
+typedef struct{ uint8_t t,x,y,big; }Boom;
+extern Enemy en[NE]; extern EShot es[3]; extern PShot ps[2]; extern Boom bm[4];
+extern uint8_t plx,ply,hy,rx,ry,hull,lives,ammo,chain,chaint,inv,roll,frame,stage,demo,locks,warn,shake,spd,phase,wave,wt,alive,over,heat,burnlock,plf,plbuf,plshown,plpend,front,late_frames,cleared,rollcd,flash,bot;
+extern int8_t bank,rolldir,vx,vy,wang; extern uint8_t wmir; extern uint8_t score[7],hi[7]; extern uint8_t keys,hit,prevk; extern uint16_t mesgt; extern uint8_t retry; void game_frame(void); void path_fetch(void);
+extern uint8_t *op; extern uint8_t hud[40],hudshown[40]; extern uint8_t hudrows;
+extern uint8_t pathbuf[PATH_BYTES]; extern uint8_t typA,typB; extern uint16_t t_frames,t_vbl,t_flips; extern uint8_t t_worst;
+void add_score(uint8_t hundreds,uint8_t tens);
+/* platform layer: plat_cgb.c / plat_dmg.c */
+void plat_init(void); void plat_vbl(void); void plat_sync(void); void plat_plan(void); void plat_load(void); void plat_picture(uint8_t which); void plat_fade(uint8_t lv); void plat_world_on(void);
+void vcopy(uint8_t bank,uint16_t src,uint16_t dst,uint16_t n);
+void bcopy(uint8_t bank,const uint8_t*src,uint8_t*dst,uint8_t n);
+/* late phase, bank 1 */
+void late(void); void flow_title(void); void load_stage(void); void music_play(uint8_t n); void music_tick(void); void music_fetch(void); void say(const char*s); void hud_reset(void); void ending(void); void game_over(void);
+enum{SFX_NONE,SFX_GUN,SFX_BOOM,SFX_BIG,SFX_FIRE,SFX_LOCK,SFX_WARN,SFX_ROLL,SFX_HIT,SFX_START};
+extern volatile uint8_t sfxq; void snd_sfx(uint8_t n);
+#define SFX(n) (sfxq=(n)>sfxq?(n):sfxq)
+#define GO1() SWITCH_ROM(1)
