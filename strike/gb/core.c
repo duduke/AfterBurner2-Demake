@@ -151,7 +151,7 @@ FN void hurt(void){
 FN void autopilot(void){
   uint8_t i,bs=255; Enemy*e=en,*b=0; keys=J_A;
   for(i=NE;i;i--,e++)if(e->on&&e->vis&&!e->lock&&(e->fl&64)){uint8_t d=ABS8(e->sx-rx);if(d<bs){bs=d;b=e;}}
-  if(b){if(b->sx>rx+5)keys|=J_RIGHT;else if(b->sx+5<rx)keys|=J_LEFT;if(b->sy>ry+5)keys|=J_DOWN;else if(b->sy+5<ry)keys|=J_UP;}
+  if(b){if(b->sx>rx+5)keys|=J_RIGHT;else if(b->sx+5<rx)keys|=J_LEFT;if(b->sy>ry+5)keys|=J_UP;else if(b->sy+5<ry)keys|=J_DOWN;}
   else {if(plx>86)keys|=J_LEFT;else if(plx<74)keys|=J_RIGHT;}
   if(warn>34&&!roll&&!rollcd){keys&=~(J_LEFT|J_RIGHT);if(frame&2)keys|=plx>80?J_LEFT:J_RIGHT;}
   if(locks&&!(frame&15))keys|=J_B; if((frame&128)&&heat>30)keys|=J_SELECT;
@@ -344,7 +344,7 @@ void game_frame(void){
   prevk=keys;keys=joypad();if(demo){hit=keys&~prevk;if(hit&(J_START|J_A)){demo=2;}}
   if(demo||bot){
 #ifndef CGB
-    if(!(frame&1))
+    if(frame&1)keys=prevk; else
 #endif
     {keys=0;autopilot();}if(over|cleared)keys=0;if(bot&2)inv=9;} hit=keys&~prevk;
   frame++;

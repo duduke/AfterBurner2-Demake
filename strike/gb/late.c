@@ -82,11 +82,23 @@ static void director(void){
   wave++; for(i=0;i<p[1];i++)spawn(p[0],i); wt=130;
 }
 extern uint8_t t_state;
+static void pause(void){ /* START: hold everything, sound included, until START again */
+  uint8_t s=spd,k=J_START,j; spd=0; NR51_REG=0; say("PAUSED");
+  for(;;){ vsync(); GO1();
+#ifdef CGB
+    WY_REG=128; while(LY_REG<146);
+#else
+    plat_vbl(); GO1();
+#endif
+    hud_push(); j=joypad(); if((j&~k)&J_START)break; k=j; }
+  spd=s; keys=j; mesgt=1; NR51_REG=0xFF;
+}
 void late(void){
 #ifdef CGB
   music_fetch();
 #endif
   director(); hud_push();
+  if((hit&J_START)&&!demo)pause();
 }
 void load_stage(void){
   uint8_t i;
@@ -138,12 +150,12 @@ go:
 static void hiscore(void){uint8_t i;for(i=0;i<7;i++){if(score[i]>hi[i])break;if(score[i]<hi[i])return;}for(i=0;i<7;i++)hi[i]=score[i];}
 void game_over(void){
   uint16_t t; hiscore(); plat_picture(1); music_play(5); for(t=0;t<9;t++){plat_fade(t);tick();}
-  for(t=0;t<700;t++){tick();otext(44,20,"GAME OVER");onum(52,36,score);otext(44,56,"HI");onum(64,56,hi);if(!(t&32)&&t<600)otext(20,120,"START CONTINUE");oend();
+  for(t=0;t<700;t++){tick();otext(44,8,"GAME OVER");onum(52,112,score);otext(44,126,"HI");onum(64,126,hi);if(!(t&32)&&t<600)otext(48,20,"CONTINUE");oend();
     if(t>30&&(hit&J_START)){uint8_t i;for(i=0;i<7;i++)score[i]=0;lives=2;retry=0;break;}}
   for(t=8;t!=0xffff;t--){plat_fade(t);tick();}
 }
 void ending(void){
   uint16_t t; hiscore(); plat_picture(1); music_play(0); for(t=0;t<9;t++){plat_fade(t);tick();}
-  for(t=0;t<1400;t++){tick();otext(36,10,"SKIES CLEAR");otext(28,24,"COME HOME ACE");onum(52,120,score);oend();if(t>120&&(hit&J_START))break;}
+  for(t=0;t<1400;t++){tick();otext(36,10,"SKIES CLEAR");otext(44,24,"HEAD HOME");onum(52,120,score);oend();if(t>120&&(hit&J_START))break;}
   for(t=8;t!=0xffff;t--){plat_fade(t);tick();}
 }

@@ -12,7 +12,7 @@ for _ in range(sec): ev+=[f'{f}:>',f'{f+3}:-']; f+=7
 bot=[a for a,s in sym.items() if s=='_bot'][0]&0xffff
 ev+=['130:S','134:-',f'140={bot:x}=3']
 out=f'/tmp/prof_{m}{sec}'
-subprocess.run(['/opt/kit/sb_run','build/redline-strike.'+('gbc' if m=='cgb' else 'gb'),str(n),'/tmp/pf_',','.join(ev)],env={**os.environ,'PROF':out,'FROM':'400'},stdin=subprocess.DEVNULL,capture_output=True)
+subprocess.run([os.environ.get('GB_RUN','/opt/kit/sb_run'),'build/redline-strike.'+('gbc' if m=='cgb' else 'gb'),str(n),'/tmp/pf_',','.join(ev)],env={**os.environ,'PROF':out,'FROM':'400'},stdin=subprocess.DEVNULL,capture_output=True)
 A=sorted({(a&0xffff,s) for a,s in sym.items() if a<0x4000 or 0x10000<=a<0x18000}); K=[a for a,_ in A]
 t={};tot=0
 for l in open(out):
