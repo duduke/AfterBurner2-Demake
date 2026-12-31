@@ -49,7 +49,7 @@ void plat_picture(uint8_t which); void plat_fade(uint8_t lv); void plat_world_on
 void vcopy(uint8_t bank,uint16_t src,uint16_t dst,uint16_t n);
 void bcopy(uint8_t bank,const uint8_t*src,uint8_t*dst,uint8_t n);
 /* late phase, bank 1 */
-void late(void); void flow_title(void); void load_stage(void); void music_play(uint8_t n); void music_tick(void); void music_fetch(void); void say(const char*s); void hud_reset(void); void ending(void); void game_over(void);
+void late(void); void flow_title(void); void load_stage(void); void music_play(uint8_t n); void music_tick(void); void music_fetch(void); void pcm_sync(void); void pcm_idle(void); void pcm_hold(uint8_t on); void say(const char*s); void hud_reset(void); void ending(void); void game_over(void);
 enum{MUS_TITLE,MUS_SECTOR,MUS_ACE=9,MUS_CLEAR,MUS_OVER,MUS_ENDING}; /* slots of music_dir */
 enum{SFX_NONE,SFX_GUN,SFX_BOOM,SFX_BIG,SFX_FIRE,SFX_LOCK,SFX_WARN,SFX_ROLL,SFX_HIT,SFX_START};
 extern volatile uint8_t sfxq; void snd_sfx(uint8_t n);

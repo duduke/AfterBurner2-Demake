@@ -161,7 +161,7 @@ static void director(void){
 }
 extern uint8_t t_state;
 static void pause(void){ /* START: hold everything, sound included, until START again */
-  uint8_t s=spd,k=J_START,j; spd=0; NR51_REG=0; say("PAUSED");
+  uint8_t s=spd,k=J_START,j; spd=0; NR51_REG=0; pcm_hold(1); say("PAUSED");
   for(;;){ vsync(); GO1();
 #ifdef CGB
     WY_REG=128; while(LY_REG<146);
@@ -169,7 +169,7 @@ static void pause(void){ /* START: hold everything, sound included, until START 
     plat_vbl(); GO1();
 #endif
     hud_push(); j=joypad(); if((j&~k)&J_START)break; k=j; }
-  spd=s; keys=j; mesgt=1; NR51_REG=0xFF;
+  spd=s; keys=j; mesgt=1; NR51_REG=0xFF; pcm_hold(0);
 }
 void late(void){
 #ifdef CGB

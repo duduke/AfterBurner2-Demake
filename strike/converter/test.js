@@ -24,6 +24,19 @@ for(const e of['gba','gbc','gb']){
   /* converting back to one shared song gives the space back */
   const all={};for(let i=0;i<13;i++)all[i]=song;assert(MC.build(once,all).length<=r.bytes.length);
 }
+/* 4-bit recordings: a slow sweep comes back out of the wave channel; every player timing */
+for(const[e,kind]of[['gbc',1],['gb',2]])for(const blocks of MC.BLOCKS[kind]){
+  const y=Float32Array.from({length:SR*4},(_,i)=>.5*Math.sin(2*Math.PI*(300+100*i/SR)*i/SR)),w=MC.toWave(y,SR,kind,blocks,{loop:2}),p=MC.previewWave(w);
+  assert.equal(w.wave.length%(16*blocks),0);assert.equal(w.loop,Math.round(2*MC.FPS)*16*blocks);
+  let a=0,b=0,c=0;for(let i=9000;i<p.x.length-9000;i++){const t=i/p.sr,v=Math.sin(2*Math.PI*(300+100*t)*t);a+=v*p.x[i];b+=v*v;c+=p.x[i]**2;}assert(a/Math.sqrt(b*c)>.9,'wave '+e+blocks+' '+a/Math.sqrt(b*c));
+  const r=load(e),row=MC.transcribe(x,SR,{}),q=MC.openRom(MC.build(r,{1:w,2:row,9:w,11:w}));assert.deepEqual(q.slots[1].data,w.wave);assert.equal(q.slots[1].loop,w.loop);assert.equal(q.slots[1].blocks,blocks);assert.equal(q.slots[1].flags,4);assert.equal(q.slots[11].flags,5);
+  assert(q.slots[2].key<q.slots[1].key&&q.slots[9].key===q.slots[1].key);assert.deepEqual(q.slots[2].data,row.rows);assert.deepEqual(q.slots[0].data,r.slots[0].data);
+  const again=MC.openRom(MC.build(q,{}));again.slots.forEach((s,i)=>assert.deepEqual(s.data,q.slots[i].data));
+}
+/* what pickBlocks promises fits, cut or not */
+for(const e of['gbc','gb']){const r=load(e),all=new Set(r.slots.keys());for(const lens of[[60],[180,200,170,190,210,180],Array(13).fill(200)]){const p=MC.pickBlocks(r,lens,0,all),f={};
+  for(let i=0;i<13;i++)f[i]=i>=lens.length?f[0]:{wave:new Uint8Array(Math.round(Math.min(p.cap,lens[i])*MC.FPS)*16*p.blocks),blocks:p.blocks,loop:0};assert(MC.build(r,f).length<=(e==='gbc'?8:4)<<20);}
+  assert.equal(MC.pickBlocks(r,[60],0,all).cap,Infinity);assert.throws(()=>MC.build(r,{1:{wave:new Uint8Array(9<<20),blocks:5,loop:0}}),/fit/);}
 /* the promised rate really fits, and a longer set does not */
 {const r=load('gba'),lens=[400,400,300],p=MC.pickRate(r,lens,new Set([1,2,3])),f={};assert(p.spf&&p.spf<528);lens.forEach((l,i)=>f[i+1]={pcm:new Int8Array(Math.round(l*MC.rateHz(p.spf)/p.spf/2)*p.spf*2),spf:p.spf,loop:0});assert(MC.build(r,f).length<=32<<20);
  assert.throws(()=>MC.build(r,{1:{pcm:new Int8Array(33<<20),spf:528,loop:0}}),/fit/);assert.equal(MC.pickRate(r,[9000],new Set([1])).spf,0);}

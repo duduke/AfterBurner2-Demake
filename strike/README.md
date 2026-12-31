@@ -64,7 +64,7 @@ Pick the starting sector with the D-pad on the title screen. Sweep the reticle o
 
 ## Your own music
 
-The game ships with its original soundtrack only. To play it with other music, open `build/music-converter.html` in a browser and add your own recordings or MIDI files; it writes a personal copy of any of the three games. See [converter/README.md](converter/README.md).
+The game ships with its original soundtrack only. To play it with other music, open `build/music-converter.html` in a browser and add your own recordings or MIDI files; it writes a personal copy of any of the three games. Recordings play on all three: in 8-bit sound on Advance, and in 4-bit sound on Color and the original Game Boy. See [converter/README.md](converter/README.md).
 
 ## Build
 
