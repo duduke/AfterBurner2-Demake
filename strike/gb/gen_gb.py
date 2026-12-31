@@ -81,6 +81,12 @@ def burst(sz,g=1):
     Y,X=np.mgrid[:sz,:sz]-(sz-1)/2; r=np.hypot(X,Y)/(sz/2)/g; a=np.arctan2(Y,np.abs(X)); n=8 if sz>16 else 5
     sp=np.abs(((a/np.pi+.5)*n+.25)%1*2-1); R=.6+.4*sp*(.75+.25*np.cos(a*5+1)); o=np.zeros((sz,sz),np.uint8)
     o[r<R]=1; o[r<R-2.6/sz]=2; o[r<R*.62]=3; o[(r<R*.62)&(r>R*.5)&((X+Y).astype(int)%2==0)]=2; return half(o)
+def breakup():
+    """last blast picture: the ball tears into separate burning lumps"""
+    Y,X=np.mgrid[:32,:32]-15.5; X=np.abs(X); o=np.zeros((32,32),np.uint8)
+    for x,y,r in((0,-7,4.2),(7,-3,4.6),(3,4,4.4),(9,8,3.2),(12,-9,2.6),(5,-13,2),(14,2,1.7),(2,12,2.4),(13,13,1.4)):
+        d=np.hypot(X-x,Y-y); o=np.maximum(o,np.where(d<r,1,0)); o=np.where(d<r-1.1,np.maximum(o,2),o); o=np.where(np.hypot(X-x*.8,Y-y*.8)<r-2.6,3,o)
+    return half(o.astype(np.uint8))
 def small():
     ids={}; m=M.missile((250,250,250),(255,60,40)); mm=M.missile()
     P=[INK,(214,70,50),(240,240,244)]
@@ -89,7 +95,7 @@ def small():
             fr=render(m,w,h,s/1.5,yaw=yaw,pitch=6 if not yaw else -3,ss=6,amb=.75); ids[f'{nme}{j}']=add(half(q(fr,P)),range((w//8+1)//2))
     n=3 if CGB else 1
     for j in range(2 if CGB else 1): ids[f'BOOMS{j}']=add(burst(16,.75 if CGB and not j else 1),(0,))
-    for j in range(n): ids[f'BOOML{j}']=add(np.minimum(burst(32),2)*(np.tile(np.array([[1,1],[0,1]]),(16,16))) if j==2 else burst(32,.72 if CGB and not j else 1),(0,1))
+    for j in range(n): ids[f'BOOML{j}']=add(breakup() if j==2 else burst(32,.72 if CGB and not j else 1),(0,1))
     Y,X=np.mgrid[:16,:16]-7.5; a=np.abs; r=np.maximum(a(X)*.9+a(Y)*.45,a(Y)); ring=(r>5.6)&(r<7.2)&(a(Y)>2.2); R=np.where(ring|((a(X)>5.6)&(a(Y)<1)),2,0); R[7:9,7:9]=3; ids['RET']=add(half(outline(R.astype(np.uint8),1)),(0,))
     L=np.zeros((16,16),np.uint8); L[2,1:6]=3; L[2:7,1]=3; L[13,1:6]=3; L[9:14,1]=3; L[3,2:6]=1; L[3:7,2]=1; L[12,2:6]=1; L[9:13,2]=1; ids['LOCK']=add(half(L),(0,))
     d=np.hypot(X[:,4:12],Y[:,4:12]); s=np.where(d<3.6,3,0)+0; s=np.where((d<3.6)&(Y[:,4:12]>.6),2,s); ids['SMK0']=add(s.astype(np.uint8),(0,))
