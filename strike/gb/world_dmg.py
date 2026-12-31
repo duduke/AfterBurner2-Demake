@@ -50,6 +50,29 @@ def strip(k,ang):
             else: v=FAR[k] if yr>1.2 else (3 if s<2 else 0)
             o[y,x]=v
     return o
+# ---- barrel roll: 11 full pictures on the way round. The first and last must fit beside the level view, so they get
+# 42 tiles; the rest get 84. Tile data, then the 20x17 map twice (for the two places the tiles can live).
+RN,RFULL,RHY=11,84,52
+RANG=[(i+.5)*360/RN for i in range(RN)]
+def rolled(k,ang,ph):
+    R=ridge(k); s=SKY[k]; a=np.radians(ang); Y,X=np.mgrid[:136,:160]; X=X-79.5; Y=Y-RHY+.5; yr=np.sin(a)*X+np.cos(a)*Y; xr=np.cos(a)*X-np.sin(a)*Y
+    o=np.full((136,160),s); rows=ROWS[k]
+    for y in range(136):
+        for x in range(160):
+            v=yr[y,x]
+            if v<0:
+                u=int(-v)
+                if s and u<14 and B4[y%4,x%4]>u/14: o[y,x]=s-1
+                if u<30:
+                    q=R[u,int(xr[y,x]+300)%256]
+                    if q>=0: o[y,x]=q
+            elif v<=1.2: o[y,x]=3 if s<2 else 0
+            elif v<D0+2: o[y,x]=FAR[k]
+            else:
+                f=(xr[y,x]/per(v)+.5)%1; A,B=bitsAB(k,f,0); o[y,x]=rows[int((6000/v+ph*8)/16)%8][int(bool(A))+2*int(bool(B))]
+    return o
+def roll_pic(a):
+    k,n=a; t,ix=merge(cells(rolled(k,RANG[n],n*6)),42 if n in(0,RN-1) else RFULL); return t,ix
 def merge(t,target):
     """greedy merge of 8x8 index tiles; returns unique list and index per tile"""
     u,ix=np.unique(t.reshape(len(t),-1),axis=0,return_inverse=True); ix=ix.reshape(-1); n=np.bincount(ix).astype(float); u=u.astype(float); al=list(range(len(u))); mp=np.arange(len(u))
@@ -88,6 +111,19 @@ def export(put,arr,H,bits,pictures):
     lt=[]
     for l in range(32): lt+=[48+int(round(((l/32+.5)%1-.5)*per(d))) for d in range(D0,D0+ND)]
     arr('scxT',lt); sb=[];sa=[];sn=[];fb=[];fa=[];bb=[];ba=[];fmb=[];fma=[]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as ex: RP=list(ex.map(roll_pic,[(k,n) for k in KINDS for n in range(RN)],chunksize=2))
+    rb=[];ra=[]
+    for m in(0,1):
+        for i,(t,ix) in enumerate(RP):
+            n=i%RN; small=n in(0,RN-1); N=42 if small else RFULL; I=ix.reshape(17,20)
+            if m: t=t[:,:,::-1]; I=I[:,::-1]
+            mp=b''.join(bytes((int(v)+b)&255 for v in I.reshape(-1)) for b in((STA,STB) if small else (0,STA)))
+            a=put(None,b''.join(bits(x) for x in t).ljust(N*16,b'\0')+mp); rb.append(a[0]);ra.append(a[1])
+    arr('ro_bank',rb);arr('ro_addr',ra,'uint16_t')
+    arr('ro_c',[int(round(64*np.cos(np.radians(a)))) for a in RANG],'int8_t');arr('ro_s',[int(round(64*np.sin(np.radians(a)))) for a in RANG],'int8_t')
+    put('SKYROWS',bytes([SKYT])*200)
+    H.append(f'#define RN {RN}\n#define RFULL {RFULL}\n#define RHY {RHY}')
     for k in KINDS:
         t,ix=merge(cells(floor(k)),NFLOOR); a=put(None,b''.join(bits(x) for x in t).ljust(NFLOOR*16,b'\0')); fb.append(a[0]);fa.append(a[1])
         a=put(None,bytes((int(i)+FLB)&255 for i in ix)); fmb.append(a[0]);fma.append(a[1])

@@ -3,14 +3,13 @@
  *  floor                       : an interrupt in every HBlank rewrites SCY, SCX and BGP, giving a textured
  *                                perspective plane that moves at the full 59.7 Hz
  * The interrupt handler lives in RAM so its operands can be patched instead of loaded. */
-#include "game.h"
+#include "plat_dmg.h"
 uint8_t __at(0xD000) bgpt[0x800];          /* 16 depth phases x 128 */
 uint8_t __at(0xD800) scyt[0x100];          /* two mirrored halves: the low index carries the phase's half page */
 uint8_t __at(0xD900) scxt[0x100];
 uint8_t isr_ram[48]; uint8_t plat[12]; uint8_t tvb;
-static uint8_t world,half_,scy_,bgp0; static uint8_t jbank,jleft,jleft3,jkind,mapst[2],stw,isrend,isrl0,nextend,job; static uint16_t jsrc,jdst; static uint8_t latacc;
-static uint8_t st_b[6]; static uint16_t st_a[6];
-#define SKYROW(b) ((b)?11:0)                /* sky rows 0-4 + strip rows 5-10, and the same again from row 11 */
+uint8_t world,half_,scy_,bgp0; uint8_t jbank,jleft,jleft3,jkind,mapst[2],stw,job; uint16_t jsrc,jdst; uint8_t latacc;
+uint8_t st_b[6]; uint16_t st_a[6];
 void lyc_first(void) NAKED { /* first floor line reached: restore the patched opening bytes and switch to HBlank */
 __asm
 	push	af
@@ -114,7 +113,7 @@ __asm
 	ret
 __endasm;
 }
-static uint16_t ss; FN void slide(void) NAKED { /* 88 bytes into both halves of the table */
+uint16_t ss; FN void slide(void) NAKED { /* 88 bytes into both halves of the table */
 __asm
 	ld	a,(_ss)
 	ld	l,a
@@ -132,11 +131,144 @@ __asm
 	ret
 __endasm;
 }
-static uint8_t pr[8]; static uint8_t rowsn; static uint8_t fph,latshown;
+uint8_t pr[8]; int8_t r_rc[RN],r_rs[RN]; uint8_t rowsn; uint8_t fph,latshown;
+/* ---- full barrel roll. The floor interrupt goes quiet and whole pictures are flipped instead, copied 12 bytes per HBlank
+ * in whatever part of the frame the game logic leaves over (plus 8 tiles per VBlank). Pictures alternate between the
+ * strip tiles (map 9C80) and the floor tiles (map 9800); afterwards the level view is put back behind the last one. ---- */
+uint8_t rv_on; int8_t rv_c,rv_s; uint8_t rst,rn,rbuf,rlc,rscy,rpub,rjet,rdir;   /* rlc: LCDC while a picture is up, 0 = level view */
+Run rq[6]; uint8_t rqn,rqi;  /* n: units of 12 bytes; 128|n: map rows */
+uint8_t c_n,c_lim; uint16_t c_s,c_d; uint16_t c_sp;
+void hcopy(void) NAKED {
+__asm
+	di
+	ld	(_c_sp),sp
+	ld	a,(_c_n)
+	ld	b,a
+	ld	hl,#_c_s
+	ld	a,(hl+)
+	ld	h,(hl)
+	ld	l,a
+	ld	sp,hl
+	ld	hl,#_c_d
+	ld	a,(hl+)
+	ld	h,(hl)
+	ld	l,a
+1$:	ldh	a,(_LY_REG+0)
+	ld	c,a
+	ld	a,(_c_lim)
+	cp	c
+	jr	c,9$
+2$:	ldh	a,(_STAT_REG+0)
+	and	#3
+	jr	nz,2$
+	.rept 6
+	pop	de
+	ld	a,e
+	ld	(hl+),a
+	ld	a,d
+	ld	(hl+),a
+	.endm
+	ldh	a,(_STAT_REG+0)
+	and	#3
+	cp	#3
+	jr	z,3$
+	dec	b
+	jr	nz,1$
+	jr	9$
+3$:	add	sp,#-12
+	ld	de,#-12
+	add	hl,de
+	jr	1$
+9$:	ld	a,l
+	ld	(_c_d),a
+	ld	a,h
+	ld	(_c_d+1),a
+	ld	(_c_s),sp
+	ld	a,b
+	ld	(_c_n),a
+	ld	hl,#_c_sp
+	ld	a,(hl+)
+	ld	h,(hl)
+	ld	l,a
+	ld	sp,hl
+	ei
+	ret
+__endasm;
+}
+void hrows(void) NAKED { /* map rows: 2 x 10 bytes, then on to the next row */
+__asm
+	di
+	ld	(_c_sp),sp
+	ld	a,(_c_n)
+	ld	b,a
+	ld	hl,#_c_s
+	ld	a,(hl+)
+	ld	h,(hl)
+	ld	l,a
+	ld	sp,hl
+	ld	hl,#_c_d
+	ld	a,(hl+)
+	ld	h,(hl)
+	ld	l,a
+1$:	ldh	a,(_LY_REG+0)
+	ld	c,a
+	ld	a,(_c_lim)
+	cp	c
+	jr	c,9$
+	ld	c,#2
+2$:	ldh	a,(_STAT_REG+0)
+	and	#3
+	jr	nz,2$
+	.rept 5
+	pop	de
+	ld	a,e
+	ld	(hl+),a
+	ld	a,d
+	ld	(hl+),a
+	.endm
+	ldh	a,(_STAT_REG+0)
+	and	#3
+	cp	#3
+	jr	z,3$
+	dec	c
+	jr	nz,2$
+	ld	de,#12
+	add	hl,de
+	dec	b
+	jr	nz,1$
+	jr	9$
+3$:	add	sp,#-10
+	ld	de,#-10
+	add	hl,de
+	jr	2$
+9$:	ld	a,l
+	ld	(_c_d),a
+	ld	a,h
+	ld	(_c_d+1),a
+	ld	(_c_s),sp
+	ld	a,b
+	ld	(_c_n),a
+	ld	hl,#_c_sp
+	ld	a,(hl+)
+	ld	h,(hl)
+	ld	l,a
+	ld	sp,hl
+	ei
+	ret
+__endasm;
+}
+void pump(void){
+  uint8_t t; while(rqi<rqn){ Run*r=&rq[rqi]; if(vgo)return; if(!(r->n&127)){rqi++;continue;} t=LY_REG; if(t>=c_lim)return;
+    SWITCH_ROM(r->b); c_s=r->s;c_d=r->d;c_n=r->n&127; if(r->n&128)hrows();else hcopy(); GO1(); r->s=c_s;r->d=c_d;r->n=(r->n&128)|c_n; } }
+/* first picture of a roll: the floor interrupt still owns the lower screen, so copy during the sky lines instead */
+static void early(void){ c_lim=hy+6; while(LY_REG>=144||LY_REG==0); pump(); }
 /* runs inside the VBlank interrupt, so the floor stays up even if a game frame takes too long */
 FN void arm(void) NONBANKED {
   if(!world)return;
   upload();
+  if(rpub){ if(rpub==2){rlc=0;rv_on=0;LCDC_REG=0xE7&~0x10;}
+    else{ rlc=rbuf?0xE7&~0x10|8:0xE7&~0x10; rscy=rbuf?32:0; rv_on=1; rv_c=r_rc[rn]; rv_s=rdir?-r_rs[rn]:r_rs[rn]; } rpub=0; }
+  if(rlc){ IE_REG&=~LCD_IFLAG; STAT_REG=0; LCDC_REG=rlc; SCX_REG=0; SCY_REG=rscy; fph+=spd; if(pr[0]){t_flips++;WY_REG=pr[2];BGP_REG=pr[7];} return; }
   /* The floor scrolls from here at the full 59.7 Hz whatever the game logic does */
   fph+=spd; half_=(fph&16)?0x80:0; isr_ram[15]=0xD0+(fph>>5);
   if(pr[0]){ t_flips++; WY_REG=pr[2]; isr_ram[6]=pr[3]; rowsn=pr[5]; LYC_REG=pr[6]; scy_=pr[1]; bgp0=pr[7]; pr[0]=0; }
@@ -160,6 +292,7 @@ FN void lineup(void){
 }
 void plat_vbl(void){
   uint8_t k;
+  if(rst==2&&!rlc)early();
   lineup();
   tvb=LY_REG;
   music_fetch();
@@ -173,7 +306,7 @@ void plat_sync(void){}
 void plat_plan(void){
   static uint8_t turn; uint8_t w,k;
   latacc+=(uint8_t)((bank>>2)+(vx>>4));
-  if(job)return;
+  if(job||rst||rlc||roll)return;
   w=wang>3?2:wang>1?1:0; if(w&&wmir)w+=3;
   k=plf!=plshown;                         /* the jet and the horizon take turns; in a roll the jet comes first */
   if(mapst[stw&1]!=w&&!(k&&(roll||turn))){ uint8_t b=(stw&1)^1; turn=1; mapst[b]=w; jbank=st_b[w]; jsrc=st_a[w]; jdst=b?0x8000+T_STB*16u:0x8000+T_STA*16u; jleft=NSTRIP; job=2; }
@@ -181,31 +314,4 @@ void plat_plan(void){
   else return;
   lineup();
 }
-void plat_load(void){
-  uint8_t i,j; uint16_t k; uint8_t s;
-  vsync();world=0;IE_REG&=~LCD_IFLAG;STAT_REG=0;DISPLAY_OFF;GO1();
-  for(i=0;i<6;i++){st_b[i]=st_bank[stage*6+i];st_a[i]=st_addr[stage*6+i];}
-  vcopy(fl_bank[stage],fl_addr[stage],0x9000+T_FLOOR*16u,NFLOOR*16u);
-  for(i=0;i<4;i++)vcopy(fm_bank[stage],fm_addr[stage]+i*32u,0x9800+(22u+i)*32u,32);
-  vcopy(FONT_B,FONT_A,0x8000+HUDBASE*16u,FONT_TILES*16u);
-  s=sky_shade[stage]; for(i=0;i<16;i++)*(uint8_t*)(0x9000+T_SKY*16u+i)=(i&1)?((s&2)?255:0):((s&1)?255:0);
-  memset((void*)0x9800,T_SKY,22*32); memset((void*)0x9C00,HUDBASE+38,64);
-  k=T_STA<128?0x9000+T_STA*16u:0x8000+T_STA*16u;
-  for(i=0;i<NSTRIP;i++){uint8_t t=T_STA+i;vcopy(st_b[0],st_a[0]+i*16u,t<128?0x9000+t*16u:0x8000+t*16u,16);}
-  for(j=0;j<6;j++)vcopy(st_b[0],st_a[0]+NSTRIP*16u+j*20,0x9800+(5u+j)*32u,20);
-  vcopy(bg_bank[stage],bg_addr[stage],0xD000,0x800);
-  for(i=0;i<FL_LINES;i++)scyt[i]=scyt[i+128]=scyT[i];
-  mapst[0]=0;mapst[1]=255;stw=0;job=jleft=vgo=hqn=0;plbuf=0;plshown=255;latacc=0;latshown=255;fph=0;
-  vcopy(PLAYER_B,PLAYER_A+10*384u,0x8000,384);vcopy(PLAYER_B,PLAYER_A+10*384u,0x8180,384);
-}
 void plat_world_on(void){world=1;pr[0]=0;half_=0;scy_=72-hy;bgp0=0xE4;LYC_REG=hy+15;isr_ram[6]=(uint8_t)-hy;isr_ram[15]=0xD0;rowsn=135-hy-15;BGP_REG=0xE4;OBP0_REG=0x1C;OBP1_REG=0x1C;WX_REG=7;LCDC_REG=0xE7&~0x10;}
-void plat_fade(uint8_t lv){static const uint8_t p[9]={0xFF,0xFF,0xFE,0xFE,0xF9,0xF9,0xE9,0xE4,0xE4};BGP_REG=p[lv];OBP0_REG=lv>6?0x1C:0xFF;}
-void plat_picture(uint8_t w){
-  uint8_t y; uint16_t i=0; uint16_t n=w?ENDING_T_N:TITLE_T_N,m;
-  vsync();world=0;IE_REG&=~LCD_IFLAG;STAT_REG=0;DISPLAY_OFF;GO1();memset((void*)shadow_OAM,0,160);
-  /* map values are tile+128, so the file fills 8800-97FF in order */
-  vcopy(w?ENDING_T_B:TITLE_T_B,w?ENDING_T_A:TITLE_T_A,0x8800,n);
-  for(y=0;y<18;y++){vcopy(w?ENDING_M_B:TITLE_M_B,(w?ENDING_M_A:TITLE_M_A)+i,0x9800+y*32u,20);i+=20;}
-  vcopy(FONT_B,FONT_A,0x8000+OFONT*16u,FONT_TILES*16u);
-  SCX_REG=SCY_REG=0;plat_fade(0);LCDC_REG=0x83;
-}

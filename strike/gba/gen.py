@@ -57,6 +57,11 @@ def misc():
         n=fbm(16,16,3,s,3); d=np.hypot(X[:16,:16]+8,Y[:16,:16]+8)/8; v=(1.05-d)*2+(n-.5)*1.1; S.append(np.where(v>.95,11,np.where(v>.55,10,np.where(v>.2,9,0))).astype(np.uint8))
     T=np.zeros((16,16),np.uint8); d=np.hypot(X[:16,:16]+8,Y[:16,:16]+8); T[d<3.6]=4; T[d<2.5]=6; T[d<1.4]=7
     w('smoke',b''.join(map(tiles4,S+[T])))
+    # sun glow, lens ghost ring, rain streak (added on top of the picture by the blender)
+    r=np.hypot(X,Y); g=np.clip(8.2-r*.62,0,7); g=np.where(r<4.4,7,g); g=np.floor(g+np.tile(np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16,(8,8))*.9); g[r>14.5]=0; g=np.minimum(g,7)
+    rr=np.hypot(X[:16,:16]+8,Y[:16,:16]+8); ring=np.where((rr<7.5),1,0); ring=np.where((rr<7.4)&(rr>5.6),2,ring)
+    st=np.zeros((16,16),np.uint8); st[1:15,7]=9; st[4:15,8]=8
+    w('glow',tiles4(g.astype(np.uint8))+tiles4(ring.astype(np.uint8))+tiles4(st))
     # font: face, shade, shadow -> hud palette 4,5,3
     m=np.array([0,4,5,3],np.uint8); f=b''.join(tiles4(m[glyph(c)]) for c in CHARS)
     icons=['''

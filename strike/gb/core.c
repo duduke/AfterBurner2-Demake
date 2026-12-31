@@ -5,6 +5,7 @@ static uint8_t EN_HALF;   /* DMG load shedding: while set, each fighter moves ev
 Enemy en[NE]; EShot es[3]; PShot ps[2]; Boom bm[4];
 uint8_t plx,ply,hy,rx,ry,hull,lives,ammo,chain,chaint,inv,roll,frame,stage,demo,locks,warn,shake,spd,phase,wave,wt,alive,over,heat,burnlock,plf,plbuf,plshown,plpend,front,late_frames,cleared,rollcd,flash,bot;
 int8_t bank,rolldir,vx,vy,wang; uint8_t wmir; uint8_t score[7],hi[7]; uint8_t keys,hit,prevk; uint16_t mesgt; uint8_t retry;
+uint8_t six; /* frames left with a fighter on our tail */
 uint8_t *op; uint8_t typA,typB; uint16_t t_frames,t_vbl,t_flips; uint8_t t_worst; volatile uint8_t sfxq;
 static uint8_t fxacc,yacc; static uint8_t tapl,tapr; static int8_t rc,rs; static int8_t trx,try_; static uint8_t trt,trx0,try0; static uint8_t rngv=77;
 static uint8_t fe,fp,fb; /* any enemy missile / own missile / blast alive: lets quiet frames skip whole loops */
@@ -153,7 +154,7 @@ FN void autopilot(void){
   for(i=NE;i;i--,e++)if(e->on&&e->vis&&!e->lock&&(e->fl&64)){uint8_t d=ABS8(e->sx-rx);if(d<bs){bs=d;b=e;}}
   if(b){if(b->sx>rx+5)keys|=J_RIGHT;else if(b->sx+5<rx)keys|=J_LEFT;if(b->sy>ry+5)keys|=J_UP;else if(b->sy+5<ry)keys|=J_DOWN;}
   else {if(plx>86)keys|=J_LEFT;else if(plx<74)keys|=J_RIGHT;}
-  if(warn>34&&!roll&&!rollcd){keys&=~(J_LEFT|J_RIGHT);if(frame&2)keys|=plx>80?J_LEFT:J_RIGHT;}
+  if((warn>34||(six&&six<110))&&!roll&&!rollcd){keys&=~(J_LEFT|J_RIGHT);if(frame&2)keys|=plx>80?J_LEFT:J_RIGHT;}
   if(locks&&!(frame&15))keys|=J_B; if((frame&128)&&heat>30)keys|=J_SELECT;
 }
 FN void player(void){
@@ -189,7 +190,9 @@ FN void player(void){
 static uint8_t qx,qy,qv;
 FN void place(int8_t x,int8_t y){
 #ifndef CGB   /* small tilts only: a vertical shear is indistinguishable and costs one multiply */
-  uint8_t u=(uint8_t)(x+80),v; if(wang>1){ int8_t t=mul6(x,rs); y+=wmir?t:-t; }
+  uint8_t u=(uint8_t)(x+80),v;
+  if(rv_on){ int16_t a=(int16_t)mul6(x,rv_c)+mul6(y,rv_s)+80,b=(int16_t)mul6(y,rv_c)-mul6(x,rv_s)+RHY; qv=(a>2&&a<158&&b>4&&b<132); qx=(uint8_t)a;qy=(uint8_t)b; return; }   /* full roll: the real thing */
+  if(wang>1){ int8_t t=mul6(x,rs); y+=wmir?t:-t; }
   v=(uint8_t)(y+hy); qx=u;qy=v; qv=(u>2&&u<158&&v>4&&v<132);
 #else
   int16_t a,b; int8_t s=rs;
@@ -281,6 +284,7 @@ FN void draw(void){
 #endif
   }
   if((keys&J_A)&&!over&&trt<3){static const uint8_t f[3]={20,40,54};one(trx0+mul6(trx,f[trt]),try0+mul6(try_,f[trt]),ID_TRC,P_FIRE);trt++;}
+  if(six)one(plx+((six&8)?14:-14),(uint8_t)(ply+44-((~six&7)<<3)),ID_TRC,P_FIRE);
   for(i=0;i<3;i++){EShot*q=&es[i];if(!q->on||q->sx<4||q->sx>156)continue;
     if(q->sz==2)sym(q->sx,q->sy,ID_EMIS2,4,2,P_MIS);else if(q->sz)half2(q->sx,q->sy,ID_EMIS1,P_MIS);else one(q->sx,q->sy,ID_EMIS0,P_MIS);
     if(q->t>6){k=near_s[q->t-6];one(80+q->x0+mul6((int8_t)(q->tx-80-q->x0),k),hy+q->y0+mul6((int8_t)(q->ty-hy-q->y0),k),ID_SMK0,P_MIS);}}
@@ -361,6 +365,8 @@ void game_frame(void){
   plat_sync(); GO1(); TP(4);late();TP(5);
   v=LY_REG; if(v>=144)v-=144;else v+=10; if(v>t_worst)t_worst=v;
 #ifndef CGB
+  plat_roll();
+  if(roll)EN_HALF=8;
   if(v>112||(uint8_t)sys_time!=last){EN_HALF=40;t_half++;}else if(EN_HALF)EN_HALF--;
 #endif
 }

@@ -1,9 +1,9 @@
 """Pre-renders the Game Boy Color world: textured ground, horizon and props, tilted with the jet's bank.
 Every (theme, bank angle) is a 16-phase loop. The console streams one phase per frame, so a frame may only
-use 224 distinct tiles; tiles are merged by how alike they look over the whole loop."""
+use 188 distinct tiles; tiles are merged by how alike they look over the whole loop."""
 import sys,os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools'))
 from artkit import *
-W,H=160,168; HOR=72; FOC=150.; CAM=40.; PH=16; MAXT=212
+W,H=160,168; HOR=72; FOC=150.; CAM=40.; PH=16; MAXT=188   # 84 blocks in VBlank + 104 in the HBlanks left over by the jet's own 24
 ANG=[0,6,12,18,24]; ROLL=[54,90,126,162]          # fine bank steps, then barrel-roll steps
 KINDS=['sea','desert','forest','city','ice','lava','cloud','base']
 @njit(cache=True)
@@ -110,6 +110,17 @@ def build(k):
     for a in ANG: R.append((a,)+encode(np.array([frame(S,a,p) for p in range(PH)]),P))
     for a in ROLL: R.append((a,)+encode(np.array([frame(S,a,p) for p in(0,4,8,12)]),P))
     return P,R
+# the light changes with every wave: (multiplier, added colour) at the end of the sector, plus an optional halfway key
+LIGHT=dict(sea=(((1.08,.98,.80),(18,6,-8)),((1.05,.62,.56),(34,4,10))),desert=(((1.05,.92,.80),(10,0,-6)),((.92,.52,.50),(26,0,14))),
+ forest=(((.62,.70,.80),(0,4,10)),((1.06,1.04,.86),(14,10,0))),city=(((1.12,.95,1.15),(8,0,16)),((.90,1.02,1.20),(0,10,30))),
+ ice=(((.72,.82,1.0),(0,0,8)),((.48,.78,.76),(4,18,22))),lava=(((1.12,.92,.86),(12,0,0)),((1.25,1.02,.80),(26,6,0))),
+ cloud=(((.82,.70,.95),(0,0,10)),((.46,.46,.80),(0,0,18))),base=(((1.1,.82,.82),(14,0,0)),((.80,.86,1.12),(0,4,20))))
+def light(k,P):
+    """8 steps of the sector's palettes and a lightning step"""
+    K=[((1,1,1),(0,0,0))]+list(LIGHT[k]); o=[]
+    for i in range(8):
+        t=i/7*2; a=min(int(t),1); f=t-a; m=np.array(K[a][0])*(1-f)+np.array(K[a+1][0])*f; d=np.array(K[a][1])*(1-f)+np.array(K[a+1][1])*f; o.append(np.clip(P*m+d,0,255))
+    return o+[np.clip(P*.55+np.array([120,128,140]),0,255)]
 def decode(P,r,p):
     a,idx,pal,T=r; im=np.zeros((H,W,3)); t=T[p]
     for c in range(len(idx)):
