@@ -16,10 +16,10 @@ An original into-the-screen jet shooter with a separate, purpose-built engine fo
 | Barrel roll (dodges missiles) | double-tap Left or Right | double-tap Left or Right |
 | Pause | Start | Start |
 
-Pick the starting sector with the D-pad on the title screen. Sweep the reticle over fighters to lock up to three.
-
 - **CHECK SIX!** An enemy is on your tail. Roll (or brake, on the Advance) and it overshoots into your sights. Ignore it and it fires.
 - **LOW PASS** (Advance only). A run of obstacles stands in your path. Weave between them, or roll through. Near misses score.
+
+Pick the starting sector with the D-pad on the title screen. Sweep the reticle over fighters to lock up to three.
 
 ## Build
 

@@ -446,7 +446,9 @@ static void render(void){
   int done=0;
   for(int b=0;b<128;b++){if(b==4){drawplane();done=1;}for(int k=bucket[b];k;k=cmd[k-1].next){if(no>=128)break;Cmd*c=&cmd[k-1];oam[no].a0=c->a0;oam[no].a1=c->a1;oam[no].a2=c->a2;no++;}}
   (void)done;
-  if(sunon&&no<128){Obj*o=&oam[no++];o->a0=((80+suny-32)&255)|0x300|0x400;o->a1=((120+sunx-32)&511)|SQ32|31<<9;o->a2=T_SUN|(stage==3?P_MOON:P_SUN)<<12;}
+  /* four mirrored quarters: half the per-line sprite time of one double-size affine sprite, so crowded lines don't cut it off */
+  if(sunon&&no<=124)for(int i=0;i<4;i++){int x=88+sunx+(i&1)*32,y=48+suny+(i>>1)*32;if(x<=-32||x>=240||y<=-32||y>=160)continue;
+    Obj*o=&oam[no++];o->a0=(y&255)|0x400;o->a1=(x&511)|SQ32|(i&1)<<12|(i>>1)<<13;o->a2=T_SUN|0x400|(stage==3?P_MOON:P_SUN)<<12;}
   if(flashw){flashw--;bright=flashw*2;}
   u32 v0=T.vbl*228+((R16(6)+68)%228);draw_world((u8*)page);T.tdraw=T.vbl*228+((R16(6)+68)%228)-v0;
 }
