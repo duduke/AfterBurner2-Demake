@@ -80,8 +80,8 @@ static void director(void){
   if(over){over++;return;}
   if(wt||alive>1||(alive&&bossw))return;
   p=&plan[stage][(uint8_t)(wave+1)<<1];
-  if(*p==255){if(alive)return;cleared=1;music_play(4);say("SECTOR CLEAR");add_score(10*(stage+1),0);return;}
-  if(*p==BOSS){if(alive)return;bossw=1;music_play(3);say("ENEMY ACE");
+  if(*p==255){if(alive)return;cleared=1;music_play(MUS_CLEAR);say("SECTOR CLEAR");add_score(10*(stage+1),0);return;}
+  if(*p==BOSS){if(alive)return;bossw=1;music_play(MUS_ACE);say("ENEMY ACE");
 #ifndef CGB
     plat_blank(1); load_enemy(0,3); plat_blank(0);
 #endif
@@ -133,7 +133,7 @@ void load_stage(void){
 #endif
 #ifndef CGB
 #endif
-  hud_reset(); music_play(stage&1?2:1);
+  hud_reset(); music_play(MUS_SECTOR+stage);
   { static char b[20]; static const char h[]="SECTOR 1 X3"; for(i=0;i<12;i++)b[i]=h[i]; b[7]='1'+stage;b[10]='1'+lives; say(retry?b:names[stage]); if(!retry)mesgt=130; retry=1; }
   t_frames=0; t_worst=0; plat_world_on(); GO1();
 }
@@ -145,7 +145,7 @@ static void oend(void){uint8_t i;for(i=on<<2;i<160;i++)((uint8_t*)shadow_OAM)[i]
 static void tick(void){vsync();GO1();music_fetch();music_tick();prevk=keys;keys=joypad();hit=keys&~prevk;frame++;}
 void flow_title(void){
   uint16_t t; uint8_t i; char s[2]; s[1]=0;
-  plat_picture(0); music_play(0); demo=0; bot&=3;
+  plat_picture(0); music_play(MUS_TITLE); demo=0; bot&=3;
   for(i=0;i<9;i++){plat_fade(i);tick();}
   for(t=0;t<1000;t++){
     tick(); if(hit&(J_UP|J_RIGHT)){sector=(sector+1)&7;SFX(SFX_LOCK);t=0;} if(hit&(J_DOWN|J_LEFT)){sector=(sector-1)&7;SFX(SFX_LOCK);t=0;}
@@ -160,13 +160,13 @@ go:
 }
 static void hiscore(void){uint8_t i;for(i=0;i<7;i++){if(score[i]>hi[i])break;if(score[i]<hi[i])return;}for(i=0;i<7;i++)hi[i]=score[i];}
 void game_over(void){
-  uint16_t t; hiscore(); plat_picture(1); music_play(5); for(t=0;t<9;t++){plat_fade(t);tick();}
+  uint16_t t; hiscore(); plat_picture(1); music_play(MUS_OVER); for(t=0;t<9;t++){plat_fade(t);tick();}
   for(t=0;t<700;t++){tick();otext(44,8,"GAME OVER");onum(52,112,score);otext(44,126,"HI");onum(64,126,hi);if(!(t&32)&&t<600)otext(48,20,"CONTINUE");oend();
     if(t>30&&(hit&J_START)){uint8_t i;for(i=0;i<7;i++)score[i]=0;lives=2;retry=0;break;}}
   for(t=8;t!=0xffff;t--){plat_fade(t);tick();}
 }
 void ending(void){
-  uint16_t t; hiscore(); plat_picture(1); music_play(0); for(t=0;t<9;t++){plat_fade(t);tick();}
+  uint16_t t; hiscore(); plat_picture(1); music_play(MUS_ENDING); for(t=0;t<9;t++){plat_fade(t);tick();}
   for(t=0;t<1400;t++){tick();otext(36,10,"SKIES CLEAR");otext(44,24,"HEAD HOME");onum(52,120,score);oend();if(t>120&&(hit&J_START))break;}
   for(t=8;t!=0xffff;t--){plat_fade(t);tick();}
 }

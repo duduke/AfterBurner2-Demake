@@ -28,19 +28,24 @@ volatile struct{u32 vbl,frames,late,busy,busymax,state,stage,kills,score,hull,sp
 #define SPF 264
 static s8 mixbuf[2][SPF]; static volatile int mcur;
 static struct{const s8*p;u32 pos,len,step;int vol;}ch[4];
-static const s8*mus,*musnext;static u32 muspos,muslen;static int musonce,engvol,engstep=256;
-static const s8*const songs[]={m_title,m_redline,m_nightglass,m_berkut,m_clear,m_over};
-static const u32 songlen[]={m_title_len,m_redline_len,m_nightglass_len,m_berkut_len,m_clear_len,m_over_len};
-enum{M_TITLE,M_RED,M_NIGHT,M_BOSS,M_CLEAR,M_OVER};
+static const s8*mus;static u32 muspos,muslen,musloop,musspf;static int musonce,musseat,engvol,engstep=256;
+/* music directory: converter/core.js finds it by its tag and may repoint every slot, so keep the two in step (layout in converter/README.md).
+ * spf = samples per frame; it must divide 280896 (the cycles in a frame) so that songs stay locked to VBlank. volatile: never fold it into the code. */
+typedef struct{const s8*p;u32 len,loop;u16 spf,once;}Song; extern const u8 __music[];
+static const volatile struct{char tag[8];u8 kind,slots;u16 size;const u8*pool;u32 spare;Song s[13];}music_dir={{'R','S','M','U','S','I','C','1'},0,13,sizeof(Song),__music,0,{
+#define S(n,once) {m_##n,m_##n##_len,0,528,once}
+  S(title,0),S(redline,0),S(nightglass,0),S(redline,0),S(nightglass,0),S(redline,0),S(nightglass,0),S(redline,0),S(nightglass,0),S(berkut,0),S(clear,1),S(over,1),S(title,0)}};
+#undef S
+enum{M_TITLE,M_SECTOR,M_BOSS=9,M_CLEAR,M_OVER,M_ENDING};
 static const s8 silence[1056]={0};
-static void music(int s){R16(0x208)=0;mus=songs[s];muslen=songlen[s];muspos=0;musonce=s>=M_CLEAR;R16(0x208)=1;}
+static void music(int s){R16(0x208)=0;{const volatile Song*q=&music_dir.s[s];mus=q->p;muslen=q->len;musloop=q->loop;musspf=q->spf;musonce=q->once;}muspos=0;musseat=1;R16(0x208)=1;}
 #define SFX(c,n,v) sfx(c,a_sfx_##n,a_sfx_##n##_len,v)
 static void sfx(int c,const s8*p,u32 len,int vol){R16(0x208)=0;ch[c].p=p;ch[c].pos=0;ch[c].len=len<<8;ch[c].step=256;ch[c].vol=vol;R16(0x208)=1;}
 IWRAM void vblank(void){
   T.vbl++;
-  /* music: exactly 528 samples pass per frame, so the DMA pointer can be re-seated on the loop point */
-  if(mus&&muspos==0){R16(0xc6)=0;R32(0xbc)=(u32)mus;R16(0xc6)=0xb640;}
-  if(mus){muspos+=528;if(muspos>=muslen){muspos=0;if(musonce){mus=0;R16(0xc6)=0;R32(0xbc)=(u32)silence;}}}
+  /* music: exactly musspf samples pass per frame, so the DMA pointer can be re-seated on the loop point */
+  if(mus&&musseat){musseat=0;R16(0xc6)=0;R16(0x100)=65536-280896/musspf;R32(0xbc)=(u32)mus+muspos;R16(0xc6)=0xb640;}
+  if(mus){muspos+=musspf;if(muspos>=muslen){muspos=musloop;musseat=1;if(musonce){mus=0;R16(0xc6)=0;R32(0xbc)=(u32)silence;}}}
   /* effects: two half buffers, DMA restarted every second frame */
   if(mcur==0){R16(0xd2)=0;R32(0xc8)=(u32)mixbuf[0];R16(0xd2)=0xb640;}
   s8*o=mixbuf[mcur^1];mcur^=1;
@@ -492,7 +497,7 @@ static int run_title(void){
 /* returns 1 when the stage was cleared */
 static int run_stage(void){
   T.state=1;T.stage=stage;clear_all();bright=16;set_bright();load_theme(stage);world_on();
-  music(stage==3||stage==7?M_NIGHT:stage&1?M_NIGHT:M_RED);
+  music(M_SECTOR+stage);
   wave=-1;wt=130;static char bn[]="STAGE 1";bn[6]='1'+stage;banner=bn;bannert=130;ammo=ammo<50?50:ammo;heat=384;spd=16*256;inv=60;
   for(int i=0;i<N(pr);i++)respawn_prop(&pr[i],40+i*50);
   SFX(0,v_go,230);lastv=T.vbl;T.busymax=0;int out=0,dead=0,boss=0,lastset=-1;slalom=six=shock=0;sixcool=0;for(int i=0;i<N(wk);i++)wk[i].on=0;
@@ -541,7 +546,7 @@ int main(void){
       if(r<0)break;
       if(score>hiscore&&!demo)hiscore=score;
       if(r){stage++;hull=4;if(stage==8){
-          show_picture(a_ending);music(M_TITLE);engvol=0;save();for(int i=-16;i<0;i++){bright=i;no=0;wait_flip(0);}bright=0;
+          show_picture(a_ending);music(M_ENDING);engvol=0;save();for(int i=-16;i<0;i++){bright=i;no=0;wait_flip(0);}bright=0;
           for(int t=0;t<1500;t++){readkeys();no=0;bigc(8,"SKIES CLEAR");textc(30,"THE GATE IS DOWN. COME HOME.");text(70,140,"SCORE");num(120,140,score,7);wait_flip(0);if(t>120&&hit)break;}
           fade(0,-16);break;}
         continue;}
