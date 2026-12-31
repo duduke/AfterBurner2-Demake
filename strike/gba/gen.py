@@ -167,6 +167,7 @@ def logo(im,cx,y,s=1.):
 def titles():
     im=title(240,160,.72); f,a=render(M.f14(24,1.),240,160,8.6,yaw=-18,pitch=20,roll=-24,ss=4,cy=26,persp=40,amb=.38); paste(im,a,f,0,0); logo(im,120,4); picture(im,240,'title')
     im=title(240,160,.62); f,a=render(M.f14(24,0.),240,160,5.4,yaw=205,pitch=-4,roll=14,ss=4,cy=6,cx=-30,persp=40); paste(im,a,f,0,0); f,a=render(M.f14(24,0.),240,160,2.6,yaw=205,pitch=-4,roll=14,ss=4,cy=-26,cx=60,persp=60); paste(im,a,f,0,0); picture(im,240,'ending')
+    picture(deckpic(240,160),240,'deck')
 if __name__=='__main__':
     FT=((M.mig21,7.6),(M.mig29,11.6),(M.su27,14.2),(M.su47,16.2),(M.mig23,14.2),(M.mig31,14.2),(M.su25,15.2),(M.su57,14.4),(M.an26,29.6),(M.tu22m,33))
     P=[player()]; P+=[enemy(f,s) for f,s in FT]; ms=misc()

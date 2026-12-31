@@ -55,6 +55,40 @@ def enemy(fn,span,name):
         for s in range(5): i=half(q(F[v,s,0],P)); ids.append(add(i,range((SZ[s][0]//8+1)//2)))
         for s in(2,3): ids.append(add(q(F[v,s,1],P),range(SZ[s][0]//8)) if CGB else 0)
     return ids,P
+BSZ=[(16,16,15),(32,16,31),(48,32,47),(64,32,63)]
+BL=(-.12,.85,-.5)
+def big(fn,span,pitch):
+    """large aircraft from behind, four sizes, left halves only"""
+    m=fn(1); F=[render(m,w,h,sp/span,pitch=pitch,ss=8 if w<40 else 6,amb=.55,cy=1,persp=200,light=BL) for w,h,sp in BSZ]; P=objpal(F[2:]) if CGB else None
+    for f,(w,h,_) in zip(F,BSZ): add(half(q(f,P)),range(w//16))
+    if fn is M.kc135:
+        if CGB: P=[INK,(150,160,176),(236,240,244)]
+        add(half(q(render(M.drogue(),16,16,6.6,ss=6,amb=.6),P)),(0,)); d=np.zeros((16,8),np.uint8); d[6:9,3:6]=1; d[7,4]=3; add(d,(0,))
+    return P
+CSZ=[(16,16),(32,32),(48,48),(64,48)]
+def carrier():
+    m=M.carrier(1); F=[render(m,w,h,(w-1)/20.6*(1 if w<64 else .98),cam_pitch=-13,persp=110,cy=h*.24,ss=6,amb=.6,light=BL) for w,h in CSZ]; I=[render(M.island(),8,h,s,cam_pitch=-6,cy=h/2-1,ss=8,amb=.6) for h,s in((16,1.05),(32,2.1))]
+    P=[(40,48,60),(120,130,146),(250,240,190)] if CGB else None
+    for f,(w,h) in zip(F,CSZ): add(half(outline(quant(f[0],f[1],P,.45) if CGB else dk(f),1)),range(w//16))
+    for f in I: add(q(f,P),(0,))
+    d=np.zeros((16,8),np.uint8); d[6:9]=1; d[7]=3; add(d,(0,))      # datum line of the approach light
+    return P
+def dk(f):
+    l=f[0]@np.array([.3,.55,.15]); return np.where(f[1]>.45,np.where(l<60,1,np.where(l<170,2,3)),0).astype(np.uint8)
+GND=dict(desert=(M.tank,M.sam),ice=(M.radar,M.fuel),base=(M.flak,M.silo))
+def ground_set(k,flyer):
+    """same layout as a fighter: view 0 is a ground target; view 1 is a second target on the Color, a head-on fighter on the original"""
+    F={}; fl=None if CGB else flyer(1)
+    for v,fn in enumerate(GND[k]):
+        m=fn(); V=np.array(m.v); wd=2*np.abs(V[:,0]).max(); ht=V[:,1].max()
+        for s,(w,h,sp) in enumerate(SZ):
+            if v and fl: F[v,s]=render(fl,w,h,sp/15,yaw=180,pitch=-10,ss=8 if w<24 else 6,amb=.55,cy=1)
+            else: F[v,s]=render(m,w,h,min((min(w,32)-1)/wd,(h-1)/ht),cam_pitch=-9,cy=h/2-1.2,ss=8,amb=.6,light=(-.12,.8,-.6))
+    P=objpal([F[v,4] for v in(0,1)]) if CGB else None; ids=[]
+    for v in(0,1):
+        for s in range(5): ids.append(add(half(q(F[v,s],P)),range((SZ[s][0]//8+1)//2)))
+        for s in(2,3) if CGB else(): i=q(F[v,s],P); add(i,range(SZ[s][0]//8))      # the slots a fighter uses for its banked pictures
+    return P
 def _pl(a): b,p,brn=a; return render(M.f14(28 if not brn else 50,brn),48,32,2.32,pitch=14+p*9,roll=b,ss=6,persp=60,amb=.5,cy=0)
 def player():
     # pitch 3 x bank -40..40 (7) x burner 2, then 16 roll steps
@@ -124,6 +158,11 @@ def paths():
     P.append(path(lambda t:(CO(t*.05)*min(t,60)*.95,16+S(t*.05)*min(t,60)*.5,(24+min(t,70)*3.0 if t<250 else 234+(t-250)**1.5),0),320)) # 4 corkscrew
     P.append(path(lambda t:(40-t*.3+S(t*.05)*10,120*np.exp(-t*.04)+6,560-t*2.2-max(0,t-60)*2.6,1),170)) # 5 dive
     P.append(path(lambda t:(S(t*2*np.pi/256)*58+S(t*6*np.pi/256)*10*min(1,t/20),14+S(t*4*np.pi/256+.6)*20,150+CO(t*2*np.pi/256)*40,0),512)) # 6 ace (loops)
+    P.append(path(lambda t:(S(t*.03)*24,26-min(t,60)*.12+S(t*.04)*6,(30+min(t,80)*2.6 if t<80 else 238+S(t*.04)*30 if t<300 else 238+(t-300)**1.5*.8),0),370,30)) # 7 bombers and transports
+    # 8: something on the ground, one step per 8 m of travel: x scale for lane 64, y from a camera 40 m up, size
+    g=[]
+    for z in range(1000,74,-8): w=17*285/z; k=0 if w<12 else 1 if w<20 else 2 if w<28 else 3 if w<38 else 4; g+=[min(64,int(round(4800/z))),int(round(6000/z)),k|(64 if 110<z<850 else 0)]
+    P.append(g+[127,0,0])
     return P
 # ---- score: one row per 16th: lead, second voice, bass, drum -----------------------------------------------
 def score():
@@ -170,11 +209,11 @@ def logo(im,cx,y,s):
         h,w_=m.shape; x=int(cx-w_/2+dx); yy=int(yy); paste(im,grow(m,2),(16,8,40),x+1,yy+1); g=np.array([lerp(c0,c1,t/(h-1)) for t in range(h)])[:,None]*np.ones((1,w_,1)); paste(im,m,g,x,yy)
 def pictures():
     im=title(160,144,.74); f,a=render(M.f14(24,1.),160,144,6.0,yaw=-18,pitch=20,roll=-24,ss=5,cy=24,persp=40,amb=.38); paste(im,a,f,0,0); logo(im,80,4,.80); im[115:144]*=.22; o=[im]
-    im=title(160,144,.62); f,a=render(M.f14(24,0.),160,144,4.0,yaw=205,pitch=-4,roll=14,ss=5,cy=6,cx=-14,persp=40); paste(im,a,f,0,0); im[115:144]*=.3; o.append(im); return o
+    im=title(160,144,.62); f,a=render(M.f14(24,0.),160,144,4.0,yaw=205,pitch=-4,roll=14,ss=5,cy=6,cx=-14,persp=40); paste(im,a,f,0,0); im[115:144]*=.3; o.append(im); o.append(deckpic(160,144)); return o
 
 def main():
     A,P=[],[]
-    en=[(M.mig21,7.6),(M.mig29,11.6),(M.su27,14.2),(M.su47,16.2)]
+    en=[(M.mig21,7.6),(M.mig29,11.6),(M.su27,14.2),(M.su47,16.2),(M.mig23,14.2),(M.mig31,14.2),(M.su25,15.2),(M.su57,14.4),(M.an26,29.6),(M.tu22m,33)]
     pl,pp,pat=player()
     for i,f in enumerate(pl): b,a=put('PLAYER' if i==0 else None,f,384)
     H.append('#define PLAYER_PER_BANK %d'%(16384//384)); assert all(len(f)==384 for f in pl)
@@ -184,21 +223,25 @@ def main():
     eb=[]; ep=[]; global tiles
     for f,s in en:
         tiles=[]; ids,p=enemy(f,s,f.__name__); eb.append(put(None,b''.join(tiles))); ne=len(tiles); ep.append(p)
+    for f,s,a in((M.lun,42,19),(M.il76,51,10),(M.tu95,51,17),(M.tu160,51,19),(M.kc135,41,14)): tiles=[]; ep.append(big(f,s,a)); assert len(tiles)<=ne; eb.append(put(None,b''.join(tiles).ljust(ne*32,b'\0')))
+    for k in GND: tiles=[]; ep.append(ground_set(k,M.su25 if k=='desert' else M.mig31 if k=='ice' else M.su57)); eb.append(put(None,b''.join(tiles).ljust(ne*32,b'\0')))
+    tiles=[]; ep.append(carrier()); print(MODE,'carrier objects',len(tiles)); eb.append(put(None,b''.join(tiles).ljust(ne*32,b'\0'))); H.append(f'#define CARRIER_OBJS {len(tiles)}')
     H.append(f'#define EN_OBJS {ne}'); arr('en_bank',[x[0] for x in eb]); arr('en_addr',[x[1] for x in eb],'uint16_t'); arr('en_ids',ids)
     tiles=[]; ids,mp=small(); put('SMALL',b''.join(tiles)); ns=len(tiles)
     slots=2 if CGB else 1; first=24+0; base=24; H.append(f'#define ID_EN {base}\n#define ID_SMALL {base+ne*slots}')
     tot=base+ne*slots+ns; print(MODE,'objects',tot); assert tot<=(128 if CGB else 64),tot
     for k,v in ids.items(): H.append(f'#define ID_{k} {base+ne*slots+v}')
-    pt=paths(); put('PATHS',bytes(sum(pt,[]))) if CGB else arr('pathbuf',sum(pt,[])); o_=[0]
+    pt=paths(); put('PATHS',bytes(sum(pt,[]))); o_=[0]
     for p in pt: o_.append(o_[-1]+len(p))
     arr('path_off',o_[:-1],'uint16_t'); H.append(f'#define PATH_BYTES {o_[-1]}')
     F=font(); put('FONT',b''.join(F)); H.append(f'#define FONT_TILES {len(F)}')
+    arr('sint',[int(round(64*np.sin(i*np.pi/128))) for i in range(256)],'int8_t')
     an=np.radians([0,6,12,18,24,54,90,126,162] if CGB else [0,0,4,4,8,8,8,8,8]); H.append('extern const int8_t rot_c[9],rot_s[9];'); C.append('const int8_t rot_c[9]={'+','.join(str(int(round(v*64))) for v in np.cos(an))+'},rot_s[9]={'+','.join(str(int(round(v*64))) for v in np.sin(an))+'};')
     if CGB:
         rgb=pp+[ep[0],ep[1],[(90,30,24),(250,120,30),(255,240,150)],[INK,(60,255,150),(255,70,60)],mp]
         arr('obj_pal',[c15(c) for p in rgb for c in [(0,0,0)]+list(p)],'uint16_t'); arr('en_pal',[c15(c) for p in ep for c in [(0,0,0)]+list(p)],'uint16_t')
         import world_cgb as Wd
-        for nme,im in zip(('TITLE','ENDING'),pictures()):
+        for nme,im in zip(('TITLE','ENDING','DECK'),pictures()):
             t,p,a=cells_pal(im); put(nme+'_T0',b''.join(t[:180])); put(nme+'_T1',b''.join(t[180:])); put(nme+'_AT',bytes(int(x) for x in a)); put(nme+'_PAL',np.array([c15(c) for q_ in p for c in q_],np.uint16).tobytes())
         with ProcessPoolExecutor(4) as ex: R=list(ex.map(Wd.build,Wd.KINDS))
         wb=[];wa=[];wn=[];mb=[];ma=[]; bp=[]
@@ -215,7 +258,8 @@ def main():
                 for mir in(0,1):
                     G,A_=(g[:,::-1],at[:,::-1]|32) if mir else (g,at); pad=lambda z:np.pad(z,((0,0),(0,12))).astype(np.uint8).tobytes()
                     q_=put(None,pad(G)+pad(A_)+pad(A_|8)); mb.append(q_[0]); ma.append(q_[1])
-        for n_,v,t in(('w_bank',wb,'uint8_t'),('w_addr',wa,'uint16_t'),('w_n',wn,'uint8_t'),('m_bank',mb,'uint8_t'),('m_addr',ma,'uint16_t'),('bg_pal',bp,'uint16_t')): arr(n_,v,t)
+        put('WTAB',b''.join(bytes(wb[i*96:i*96+96])+np.array(wa[i*96:i*96+96],np.uint16).tobytes() for i in range(8)))      # where each ground picture lives, by sector
+        for n_,v,t in(('w_n',wn,'uint8_t'),('m_bank',mb,'uint8_t'),('m_addr',ma,'uint16_t'),('bg_pal',bp,'uint16_t')): arr(n_,v,t)
     else:
         import world_dmg as Wd; Wd.export(put,arr,H,bits,pictures)
     score()

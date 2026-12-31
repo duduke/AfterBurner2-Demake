@@ -48,12 +48,15 @@ void plat_load(void){
   vcopy(PLAYER_B,PLAYER_A+10*384u,0x8000,384);vcopy(PLAYER_B,PLAYER_A+10*384u,0x8180,384);
 }
 void plat_fade(uint8_t lv){static const uint8_t p[9]={0xFF,0xFF,0xFE,0xFE,0xF9,0xF9,0xE9,0xE4,0xE4};BGP_REG=p[lv];OBP0_REG=lv>6?0x1C:0xFF;}
+typedef struct{uint8_t tb,mb; uint16_t t,n,m;}Pic;
+#define PIC(N) {N##_T_B,N##_M_B,N##_T_A,N##_T_N,N##_M_A}
+static const Pic pics[3]={PIC(TITLE),PIC(ENDING),PIC(DECK)};
 void plat_picture(uint8_t w){
-  uint8_t y; uint16_t i=0; uint16_t n=w?ENDING_T_N:TITLE_T_N,m;
+  uint8_t y; const Pic*p=&pics[w]; uint16_t i=p->m;
   vsync();world=0;IE_REG&=~LCD_IFLAG;STAT_REG=0;DISPLAY_OFF;GO1();memset((void*)shadow_OAM,0,160);
   /* map values are tile+128, so the file fills 8800-97FF in order */
-  vcopy(w?ENDING_T_B:TITLE_T_B,w?ENDING_T_A:TITLE_T_A,0x8800,n);
-  for(y=0;y<18;y++){vcopy(w?ENDING_M_B:TITLE_M_B,(w?ENDING_M_A:TITLE_M_A)+i,0x9800+y*32u,20);i+=20;}
+  vcopy(p->tb,p->t,0x8800,p->n);
+  for(y=0;y<18;y++){vcopy(p->mb,i,0x9800+y*32u,20);i+=20;}
   vcopy(FONT_B,FONT_A,0x8000+OFONT*16u,FONT_TILES*16u);
   SCX_REG=SCY_REG=0;plat_fade(0);LCDC_REG=0x83;
 }

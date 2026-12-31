@@ -13,7 +13,7 @@
 #define NE 4
 #endif
 #define ABS8(x) ((uint8_t)((int8_t)(x)<0?-(x):(x)))
-typedef struct{ uint8_t on,type,pat,mir; uint16_t t; const uint8_t*path; int8_t px,py; uint8_t fl; int8_t ox,oy; uint8_t hp,lock,mis,flash,fired,boss; uint8_t sx,sy,vis;
+typedef struct{ uint8_t on,type,pat,mir; uint16_t t; const uint8_t*path; int8_t px,py; uint8_t fl; int8_t ox,oy; uint8_t hp,lock,mis,flash,fired,boss; uint8_t sx,sy,vis; uint8_t kind,gnd,ga; int8_t ln;
 #ifndef CGB
   uint8_t lk; int8_t fx,fy;   /* cached formation offset */
 #endif
@@ -29,8 +29,8 @@ extern uint8_t plx,ply,hy,rx,ry,hull,lives,ammo,chain,chaint,inv,roll,frame,stag
 extern int8_t bank,rolldir,vx,vy,wang; extern uint8_t wmir; extern uint8_t score[7],hi[7]; extern uint8_t keys,hit,prevk; extern uint16_t mesgt; extern uint8_t retry; void game_frame(void); void path_fetch(void);
 extern uint8_t six; void hurt(void); extern uint8_t *op; extern uint8_t hud[40],hudshown[40]; extern uint8_t hudrows;
 
+#define PATHP(n) ((const uint8_t*)(PATHS_A+path_off[n]))
 #ifdef CGB
-extern uint8_t pathbuf[PATH_BYTES];
 #define HUDBASE 0x64
 #define HUDMAP 0x9800
 #define OFONT 180
@@ -38,10 +38,13 @@ extern uint8_t pathbuf[PATH_BYTES];
 #define HUDMAP 0x9C00
 #define OFONT 64
 #endif
-extern uint8_t typA,typB; extern uint16_t t_frames,t_vbl,t_flips; extern uint8_t t_worst;
+extern uint8_t st[2],obq,obslot,obkind; /* what the two sprite slots hold, and the one being changed */
+extern uint8_t gmode,cruise,gx,gy,bigon,ghit; /* gmode: 0 fighters, 1 boss, 2 refueling, 3 landing */
+extern uint16_t t_frames,t_vbl,t_flips; extern uint8_t t_worst;
 void add_score(uint8_t hundreds,uint8_t tens);
 /* platform layer: plat_cgb.c / plat_dmg.c */
-void plat_init(void); void plat_vbl(void); void plat_sync(void); void plat_plan(void); void plat_load(void); void plat_picture(uint8_t which); void plat_fade(uint8_t lv); void plat_world_on(void); void plat_blank(uint8_t on); void plat_light(void); void plat_roll(void); extern uint8_t rv_on; extern int8_t rv_c,rv_s;
+void plat_init(void); void plat_vbl(void); void plat_sync(void); void plat_plan(void); void plat_load(void); void mission_draw(void); void mission_tick(void); void boss_start(uint8_t kind); void mission(uint8_t m); void deck_screen(const char*s); void efire(uint8_t x,uint8_t y); void place(int8_t x,int8_t y); int8_t mul6(int8_t a,int8_t b); void boom(uint8_t x,uint8_t y,uint8_t big); uint8_t rnd(void); void spawn(uint8_t pat,uint8_t i,uint8_t kind,uint8_t slot); extern uint8_t qx,qy,qv,fe,obn,ol,rngv;
+void plat_picture(uint8_t which); void plat_fade(uint8_t lv); void plat_world_on(void); void plat_blank(uint8_t on); void plat_light(void); void plat_roll(void); extern uint8_t rv_on; extern int8_t rv_c,rv_s;
 void vcopy(uint8_t bank,uint16_t src,uint16_t dst,uint16_t n);
 void bcopy(uint8_t bank,const uint8_t*src,uint8_t*dst,uint8_t n);
 /* late phase, bank 1 */

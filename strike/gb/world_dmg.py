@@ -105,12 +105,12 @@ def picture(im):
     l=(im@np.array([.33,.5,.17])); B=np.tile(B4,(36,40))-.47; q=3-np.clip(np.round((np.clip(l,0,255)/255)**.72*3+B*.85),0,3).astype(int); return q
 def export(put,arr,H,bits,pictures):
     H.append(f'#define FL_LINES {ND}\n#define FL_D0 {D0}\n#define NSTRIP {NSTRIP}\n#define NFLOOR {NFLOOR}')
-    for n,im in zip(('TITLE','ENDING'),pictures()):
+    for n,im in zip(('TITLE','ENDING','DECK'),pictures()):
         t,ix=merge(cells(picture(im)),250); put(n+'_T',b''.join(bits(x) for x in t)); put(n+'_M',bytes(((int(i)+128)&255) for i in ix))
     arr('scyT',[lineof(d)+22*8-d for d in range(D0,D0+ND)])         # floor lives on map rows 22..25
     lt=[]
     for l in range(32): lt+=[48+int(round(((l/32+.5)%1-.5)*per(d))) for d in range(D0,D0+ND)]
-    arr('scxT',lt); sb=[];sa=[];sn=[];fb=[];fa=[];bb=[];ba=[];fmb=[];fma=[]
+    put('SCXT',bytes(int(v)&255 for v in lt)); sb=[];sa=[];sn=[];fb=[];fa=[];bb=[];ba=[];fmb=[];fma=[]
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(4) as ex: RP=list(ex.map(roll_pic,[(k,n) for k in KINDS for n in range(RN)],chunksize=2))
     rb=[];ra=[]

@@ -177,7 +177,7 @@ __endasm;
 void draw(void){
   uint8_t i,k,n,x,y; static uint8_t rotn; DL*d;
   _shadow_OAM_base=0; ol=0;                          /* no OAM DMA from a half-built list */
-  if(!over)half2(rx,ry,ID_RET,0);
+  if(!over&&gmode<2)half2(rx,ry,ID_RET,0);
   if(!over||over<3)if(!(inv&4)||bot){ r_.y=ply;r_.x=plx-16;r_.t=plbuf?24:0;r_.n=6;rowu(); r_.y=ply+16;r_.x=plx-16;rowu(); }
   if((keys&J_A)&&!over&&trt<3){static const uint8_t f[3]={20,40,54};k=f[trt];one(trx0+mul6(trx,k),try0+mul6(try_,k),ID_TRC,0);trt++;}
   if(six)one(plx+((six&8)?14:-14),(uint8_t)(ply+44-((~six&7)<<3)),ID_TRC,0);
@@ -189,12 +189,12 @@ void draw(void){
   if(++rotn>=NE)rotn=0; k=rotn; d=&dl[k];            /* rotate priority so the 10 per line limit flickers fairly */
   for(n=NE;n;n--){
     i=d->k; if(i){ uint8_t id; x=d->x;y=d->y;id=d->id;
-      if(i==1)one(x,y,id,0);else if(i==2)half2(x,y,id,0);else if(i<5)sym1(x,y,id,i-3);else sym2(x,y,id,1);
+      if(i==1)one(x,y,id,0);else if(i==2)half2(x,y,id,0);else if(i<5)sym1(x,y,id,i-3);else if(i==5)sym2(x,y,id,1);
       if(d->lock&&((frame^n)&1))half2(x,y,ID_LOCK,0); }
     d++; if(++k>=NE){k=0;d=dl;} }
   if(fb){ Boom*b=bm; fb=0; for(i=4;i;i--,b++){ uint8_t t=b->t; if(!t)continue; fb=1; x=b->x;y=b->y;
     if(t<14&&(b->big||t>5))sym2(x,y,ID_BOOML0,0);else half2(x,y,ID_BOOMS0,(t&2)?S_FLIPY:0);
     if(++t>18)t=0; b->t=t; if(y>hy)b->y=y+1; } }
   oclear();
-  _shadow_OAM_base=(uint8_t)((uint16_t)shadow_OAM>>8);
+  if(!gmode)_shadow_OAM_base=(uint8_t)((uint16_t)shadow_OAM>>8);
 }

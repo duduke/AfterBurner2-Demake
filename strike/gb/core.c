@@ -6,14 +6,14 @@ Enemy en[NE]; EShot es[3]; PShot ps[2]; Boom bm[4];
 uint8_t plx,ply,hy,rx,ry,hull,lives,ammo,chain,chaint,inv,roll,frame,stage,demo,locks,warn,shake,spd,phase,wave,wt,alive,over,heat,burnlock,plf,plbuf,plshown,plpend,front,late_frames,cleared,rollcd,flash,bot;
 int8_t bank,rolldir,vx,vy,wang; uint8_t wmir; uint8_t score[7],hi[7]; uint8_t keys,hit,prevk; uint16_t mesgt; uint8_t retry;
 uint8_t six; /* frames left with a fighter on our tail */
-uint8_t *op; uint8_t typA,typB; uint16_t t_frames,t_vbl,t_flips; uint8_t t_worst; volatile uint8_t sfxq;
-static uint8_t fxacc,yacc; static uint8_t tapl,tapr; static int8_t rc,rs; static int8_t trx,try_; static uint8_t trt,trx0,try0; static uint8_t rngv=77;
-static uint8_t fe,fp,fb; /* any enemy missile / own missile / blast alive: lets quiet frames skip whole loops */
-static uint8_t obn; static uint8_t brk;
+uint8_t *op; uint8_t st[2],obq,obslot,obkind,gmode,cruise=32,gx,gy,ghit; uint16_t t_frames,t_vbl,t_flips; uint8_t t_worst; volatile uint8_t sfxq;
+static uint8_t fxacc,yacc; static uint8_t tapl,tapr; static int8_t rc,rs; static int8_t trx,try_; static uint8_t trt,trx0,try0; uint8_t rngv=77;
+uint8_t fe; static uint8_t fp,fb; /* any enemy missile / own missile / blast alive: lets quiet frames skip whole loops */
+uint8_t obn;
 #ifdef CGB
 #define TILE(id) ((uint8_t)((id)<<1)&0x7f)
 #define BK(id) ((id)&64?8:0)
-#define PAL_E(e) ((e)->boss||(e)->type?4:3)
+#define PAL_E(e) ((e)->type?4:3)
 enum{P_FIRE=5,P_RET=6,P_MIS=7};
 #else
 #define TILE(id) ((uint8_t)((id)<<1))
@@ -143,14 +143,17 @@ FN void lose(Enemy*e,uint8_t i){if(e->lock){e->lock=0;locks--;}e->on=0;alive--;
   if(ps[0].tgt==i)ps[0].tgt=255;if(ps[1].tgt==i)ps[1].tgt=255;}
 FN void kill(Enemy*e,uint8_t i){
   uint8_t b=1; if(chaint&&chain<8)chain++;else if(!chaint)chain=1; chaint=100; if(spd>40)b=2;
-  if(e->boss){add_score(25*b,0);boom(e->sx-10,e->sy-6,1);boom(e->sx+12,e->sy+4,1);SFX(SFX_BIG);shake=20;}else{add_score(chain*b,e->type?5:0);SFX(SFX_BOOM);}
+  if(e->gnd){ghit++;SFX(SFX_BOOM);add_score(2*b,0);boom(e->sx,e->sy-6,1);lose(e,i);return;}
+  if(e->boss){add_score((e->boss>1?8:25)*b,0);if(e->boss>1){ammo+=6;if(ammo>99)ammo=99;}boom(e->sx-10,e->sy-6,1);boom(e->sx+12,e->sy+4,1);SFX(SFX_BIG);shake=20;}else{add_score(e->kind>7?chain*b+3:chain*b,e->kind&3?5:0);SFX(SFX_BOOM);}
   boom(e->sx,e->sy,(e->fl&7)>2);lose(e,i);
 }
 FN void hurt(void){
   if(inv)return; inv=90;shake=16;flash=5;chain=0;chaint=0;SFX(SFX_HIT); if(hull)hull--; if(!hull){over=1;boom(plx-8,ply,1);boom(plx+10,ply-4,1);SFX(SFX_BIG);}
 }
 FN void autopilot(void){
-  uint8_t i,bs=255; Enemy*e=en,*b=0; keys=J_A;
+  uint8_t i,bs=255; Enemy*e=en,*b=0;
+  if(gmode>1){ if(gx>plx+2)keys|=J_RIGHT;else if(gx+2<plx)keys|=J_LEFT; if(gy>ply+2)keys|=J_UP;else if(gy+2<ply)keys|=J_DOWN; return; }
+  keys=J_A;
   for(i=NE;i;i--,e++)if(e->on&&e->vis&&!e->lock&&(e->fl&64)){uint8_t d=ABS8(e->sx-rx);if(d<bs){bs=d;b=e;}}
   if(b){if(b->sx>rx+5)keys|=J_RIGHT;else if(b->sx+5<rx)keys|=J_LEFT;if(b->sy>ry+5)keys|=J_UP;else if(b->sy+5<ry)keys|=J_DOWN;}
   else {if(plx>86)keys|=J_LEFT;else if(plx<74)keys|=J_RIGHT;}
@@ -160,7 +163,7 @@ FN void autopilot(void){
 FN void player(void){
   int8_t t; uint8_t d;
   if(tapl)tapl--; if(tapr)tapr--;
-  if(!roll&&!rollcd){
+  if(!roll&&!rollcd&&gmode<2){
     if(hit&J_LEFT){if(tapl){roll=1;rolldir=-1;SFX(SFX_ROLL);}tapl=14;tapr=0;}
     if(hit&J_RIGHT){if(tapr){roll=1;rolldir=1;SFX(SFX_ROLL);}tapr=14;tapl=0;}
   }
@@ -170,8 +173,8 @@ FN void player(void){
   yacc+=vy&15; t=(vy>>4); if(yacc>15){yacc-=16;t++;} ply+=t; if(ply<56)ply=56; if(ply>112)ply=112;
   if(!(keys&(J_UP|J_DOWN))&&!(frame&7)){if(ply<88)ply++;else if(ply>88)ply--;}
   /* throttle: hold SELECT for the burners */
-  if((keys&J_SELECT)&&!burnlock&&!cleared){if(spd<48)spd+=2;if(!(frame&3)){if(heat)heat--;else burnlock=1;}}
-  else {if(cleared){if(spd<56)spd++;}else if(spd>32)spd--;else if(spd<32)spd++;if(!(frame&7)&&heat<48){heat++;if(heat>16)burnlock=0;}}
+  if((keys&J_SELECT)&&!burnlock&&!cleared&&gmode<2){if(spd<48)spd+=2;if(!(frame&3)){if(heat)heat--;else burnlock=1;}}
+  else {if(cleared){if(spd<56)spd++;}else if(spd>cruise)spd--;else if(spd<cruise)spd++;if(!(frame&7)&&heat<48){heat++;if(heat>16)burnlock=0;}}
   phase+=spd;
   /* bank -8..8 eased, drives both the jet frame and the world tilt */
   t=0;if(keys&J_RIGHT)t=36;else if(keys&J_LEFT)t=-36; if(bank<t)bank+=2;else if(bank>t)bank-=2;
@@ -183,11 +186,11 @@ FN void player(void){
   else{if(rollcd)rollcd--; d=3; if(bank>8)d=bank>28?6:bank>16?5:4;else if(bank<-8)d=bank<-28?0:bank<-16?1:2; if(vy<-12)d+=14;else if(vy<=12)d+=7; if(spd>40)d+=21; plf=d;}
   hy=44+((uint8_t)(ply-56)>>2)+(vy>>2); if(hy<40)hy=40; if(hy>70)hy=70; if(shake){shake--;hy+=(shake&2)?1:0;}
   /* reticle leads the nose */
-  t=(int8_t)(plx-80); t=(t>>2)+(vx>>3); d=plx+t; rx+=(int8_t)(d-rx)>>1; d=ply-34+(vy>>3); if(d<14)d=14; ry+=(int8_t)(d-ry)>>1;
+  t=(int8_t)(plx-80); t=(t>>2)+(vx>>3); d=plx+t; rx+=(int8_t)(d-rx)>>1; d=ply-(cruise<32?24:34)+(vy>>3); if(d<14)d=14; ry+=(int8_t)(d-ry)>>1;
   if(inv)inv--; if(chaint&&!--chaint)chain=0;
 }
 /* rotate a horizon-relative offset with the world */
-static uint8_t qx,qy,qv;
+uint8_t qx,qy,qv;
 FN void place(int8_t x,int8_t y){
 #ifndef CGB   /* small tilts only: a vertical shear is indistinguishable and costs one multiply */
   uint8_t u=(uint8_t)(x+80),v;
@@ -233,14 +236,14 @@ FN void enemies(void){
 #endif
     place(x,y); if(!qv){HIDE;continue;} e->vis=1; e->sx=qx;e->sy=qy; if(e->flash)e->flash--;
 #ifndef CGB
-    d->x=qx;d->y=qy;d->lock=e->lock;d->k=(e->flash&1)?0:k>3?5:k+1; { uint8_t v=k>4?4:k; if(e->fl&8)v+=7; d->id=ID_EN+en_id[v]; }
+    d->x=qx;d->y=qy;d->lock=e->lock;d->k=e->boss>1?6:(e->flash&1)?0:k>3?5:k+1; { uint8_t v=k>4?4:k; if(e->fl&8)v+=7; d->id=ID_EN+en_id[v]; }
 #endif
     w=3+(k<<2);
     if(e->fl&64){
       uint8_t dx=ABS8(qx-rx),dy=ABS8(qy-ry);
       if(dx<w+9&&dy<w+6){ if(!e->lock&&locks<3){e->lock=1;locks++;SFX(SFX_LOCK);}
         if((keys&J_A)&&!(frame&2)&&dx<w+4&&dy<w+3){e->flash=3;if(!--e->hp){kill(e,i);continue;}} }
-      if((e->boss||e->fired<2)&&!((frame+(i<<2))&14)&&!(over|cleared)&&e->t>40){ if(rnd()<(e->boss?60:22)+(stage<<2)){ EShot*s=es; uint8_t j;
+      if((e->boss||e->fired<2)&&!((frame+(i<<2))&14)&&!(over|cleared)&&e->t>40){ if(rnd()<(e->boss==1?60:e->boss?8:22)+(stage<<2)){ EShot*s=es; uint8_t j;
           for(j=0;j<3;j++,s++)if(!s->on){s->on=1;s->t=0;s->x0=(int8_t)(qx-80);s->y0=(int8_t)(qy-hy);s->sx=qx;s->sy=qy;s->tx=plx;s->ty=ply;fe=1;e->fired++;break;} if(j==2&&stage<2&&s->on)s->on=0; } }
     }
   }
@@ -273,7 +276,7 @@ FN void shots(void){
 FN void draw(void){
   uint8_t i,k,n,at,x,y; static uint8_t rotn;
   _shadow_OAM_base=0; op=(uint8_t*)shadow_OAM; obn=0;     /* no OAM DMA from a half-built list */
-  if(!over)half2(rx,ry,ID_RET,P_RET);
+  if(!over&&gmode<2)half2(rx,ry,ID_RET,P_RET);
   if(!over||over<3)if(!(inv&4)||bot){ /* the F-14: 6x2 objects from whichever half of the double buffer is ready */
     uint8_t t=plbuf?24:0; x=plx-16; y=ply;
 #ifdef CGB
@@ -300,7 +303,7 @@ FN void draw(void){
 #ifdef CGB
     if(e->flash)at=P_FIRE; id=(e->type?ID_EN+EN_OBJS:ID_EN);
     if(wang>2&&!b)b=wmir?2:1;
-    if(b&&(s==2||s==3)){if((b==2)!=(e->mir!=0))at|=S_FLIPX;if(e->mir&&0)at^=S_FLIPX;full(x,y,id+en_id[v+3+s],s+1,at);}
+    if(e->boss>1); else if(b&&(s==2||s==3)){if((b==2)!=(e->mir!=0))at|=S_FLIPX;if(e->mir&&0)at^=S_FLIPX;full(x,y,id+en_id[v+3+s],s+1,at);}
     else
 #else
     if(e->flash&1)continue; id=ID_EN;
@@ -317,8 +320,8 @@ FN void draw(void){
     if(++b->t>18)b->t=0;
 #endif
     b->y+=(b->y>hy)?1:0;}
-  while(obn<40){*op=0;op+=4;obn++;}
-  _shadow_OAM_base=(uint8_t)((uint16_t)shadow_OAM>>8);
+  i=obn; while(i<40){*op=0;op+=4;i++;}      /* a for loop here is miscompiled when the list is already full */
+  if(!gmode)_shadow_OAM_base=(uint8_t)((uint16_t)shadow_OAM>>8);   /* otherwise mission_draw still has something to add */
 }
 #endif
 uint16_t t_half; uint8_t tp[6],tpl[6]; /* raster line reached by each phase, for tools/bench_gb.py */
@@ -361,8 +364,8 @@ void game_frame(void){
   if(!(frame&7)||mesgt)
 #endif
   hud_compose();
-  music_tick(); path_fetch(); plat_plan();
-  plat_sync(); GO1(); TP(4);late();TP(5);
+  music_tick(); plat_plan();
+  plat_sync(); path_fetch(); GO1(); TP(4);late();TP(5);
   v=LY_REG; if(v>=144)v-=144;else v+=10; if(v>t_worst)t_worst=v;
 #ifndef CGB
   plat_roll();
@@ -372,25 +375,30 @@ void game_frame(void){
 }
 int8_t r_c[9],r_s[9];
 void bcopy(uint8_t b,const uint8_t*s,uint8_t*d,uint8_t n){SWITCH_ROM(b);while(n--)*d++=*s++;GO1();}
-uint16_t path6;
-void path_fetch(void){ Enemy*e=en; uint8_t i;
+const uint8_t*path6;
+void path_fetch(void){ Enemy*e=en; uint8_t i; SWITCH_ROM(PATHS_B);
   for(i=0;i<NE;i++,e++)if(e->on){
 #ifndef CGB
     if(EN_HALF&&!((i^frame)&1))continue;
 #endif
+    if(!e->path)continue;
+    if(e->gnd){ const uint8_t*p; uint8_t a=e->ga+spd; int8_t s;   /* targets come closer exactly as fast as the floor does */
+#ifndef CGB
+      if(EN_HALF)a+=spd;
+#endif
+      if(e->t&0x8000){e->t++;continue;}
+      p=e->path; s=0; while(a>=16){a-=16;p+=3;if(*p==127){s=127;break;}} e->ga=a; e->path=p; if(s){e->px=127;continue;}
+      e->px=mul6(e->ln,*p++); e->py=*p++; e->fl=*p|(e->gnd&8); e->t++; continue; }
     if(!(e->t&0x8000)){const uint8_t*p=e->path;e->px=*p++;e->py=*p++;e->fl=*p++;
       if(e->px!=127){
 #ifndef CGB
         if(EN_HALF&&*p!=127)p+=3;
 #endif
-        e->path=p; if(e->boss&&*p==127)e->path=pathbuf+path6;}}
+        e->path=p; if(e->boss&&*p==127)e->path=path6;}}
 #ifndef CGB
     if(EN_HALF){e->t++; if(!e->t){e->t=0;continue;}}
 #endif
     e->t++; } }
-#ifdef CGB
-uint8_t pathbuf[PATH_BYTES];
-#endif
 void main(void){
   plat_init(); GO1();
   { uint8_t i; for(i=0;i<9;i++){r_c[i]=rot_c[i];r_s[i]=rot_s[i];} }
@@ -401,7 +409,7 @@ void main(void){
       while(cleared<150&&over<110&&demo!=2&&!(demo&&t_frames>2400))game_frame();
       if(demo)break;
       if(over){ if(lives)lives--; else { game_over(); if(!lives)break; } hull=4; continue; }
-      hull=4; retry=0; if(++stage==8){ending();break;}
+      hull=4; retry=0; ++stage; if(stage==3||stage==6)mission(2); if(stage==4||stage==8)mission(3); retry=0; if(stage==8){ending();break;}
     }
   }
 }
