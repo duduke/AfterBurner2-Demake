@@ -121,7 +121,8 @@ def paths():
     return P
 # ---- score: one row per 16th: lead, second voice, bass, drum -----------------------------------------------
 def score():
-    off=[]; 
+    """must be the last thing packed: the music converter rewrites everything from here to the end"""
+    off=[]; pack.extend(bytes(-len(pack)%16384)); pool=(PACK0*16384)+len(pack)
     for n in songs.SONGS:
         o=songs.flatten(n); N=o['bars']*16; R=np.zeros((N,4),np.uint8)
         for k,c in(('lead',0),('harm',1),('bass',2)):
@@ -134,8 +135,10 @@ def score():
             if s<N and not hm[s]: R[s,1]=(m-23+12)|(128 if mode!=1 else 192)
         pr={'h':1,'o':2,'t':3,'k':4,'s':5,'c':6}
         for s,k in o['drum']: R[s,3]=max(R[s,3],pr[k]) if k!='k' or R[s,3]!=5 else 5
-        b,a=put(f'SONG{len(off)}',R.tobytes()); off.append((b,a,N,int(round(o['step']*59.7275*256)),o['once']))
-    arr('song_bank',[x[0] for x in off]); arr('song_addr',[x[1] for x in off],'uint16_t'); arr('song_rows',[x[2] for x in off],'uint16_t'); arr('song_step',[x[3] for x in off],'uint16_t'); arr('song_once',[x[4] for x in off])
+        b,a=put(f'SONG{len(off)}',R.tobytes()); off.append((b,a,N,int(round(o['step']*59.7275*256)),0,o['once']))
+    # music directory: converter/core.js finds it by its tag, so keep the two in step (layout in converter/README.md)
+    H.append('typedef struct{uint16_t bank,addr,rows,step,loop;uint8_t flags;}Song;\ntypedef struct{char tag[8];uint8_t kind,slots;uint16_t size;uint32_t pool,spare;Song s[13];}MusicDir; extern const MusicDir music_dir;')
+    tag=','.join(f"'{c}'" for c in songs.DIR_TAG); C.append(f'const MusicDir music_dir={{{{{tag}}},{1 if CGB else 2},13,11,{pool}ul,0,{{'+','.join('{%d,%d,%d,%d,%d,%d}'%off[i] for i in songs.SLOTS)+'}};')
     C0.append(len(C)); arr('freqs',[0,0]+[max(0,min(2047,int(round(2048-131072/(440*2**((n+23-69)/12)))))) for n in range(2,96)],'uint16_t'); C0[0]=C.pop()
 
 # ---- HUD font (BG tiles): 2 = face, 3 = shade ---------------------------------------------------------------
@@ -183,7 +186,7 @@ def main():
     pt=paths(); put('PATHS',bytes(sum(pt,[]))) if CGB else arr('pathbuf',sum(pt,[])); o_=[0]
     for p in pt: o_.append(o_[-1]+len(p))
     arr('path_off',o_[:-1],'uint16_t'); H.append(f'#define PATH_BYTES {o_[-1]}')
-    score(); F=font(); put('FONT',b''.join(F)); H.append(f'#define FONT_TILES {len(F)}')
+    F=font(); put('FONT',b''.join(F)); H.append(f'#define FONT_TILES {len(F)}')
     an=np.radians([0,6,12,18,24,54,90,126,162] if CGB else [0,0,4,4,8,8,8,8,8]); H.append('extern const int8_t rot_c[9],rot_s[9];'); C.append('const int8_t rot_c[9]={'+','.join(str(int(round(v*64))) for v in np.cos(an))+'},rot_s[9]={'+','.join(str(int(round(v*64))) for v in np.sin(an))+'};')
     if CGB:
         rgb=pp+[ep[0],ep[1],[(90,30,24),(250,120,30),(255,240,150)],[INK,(60,255,150),(255,70,60)],mp]
@@ -208,6 +211,7 @@ def main():
         for n_,v,t in(('w_bank',wb,'uint8_t'),('w_addr',wa,'uint16_t'),('w_n',wn,'uint8_t'),('m_bank',mb,'uint8_t'),('m_addr',ma,'uint16_t'),('bg_pal',bp,'uint16_t')): arr(n_,v,t)
     else:
         import world_dmg as Wd; Wd.export(put,arr,H,bits,pictures)
+    score()
     print('pack banks',PACK0,'..',PACK0+len(pack)//16384); assert PACK0+len(pack)/16384<=256
     open(f'{OUT}/assets0.c','w').write('#include "assets.h"\n'+C0[0]+'\n'+PA0+'\n')
     open(f'{OUT}/pack.bin','wb').write(pack); open(f'{OUT}/assets.h','w').write('#pragma once\n#include <stdint.h>\n'+'\n'.join(H)+'\n'); open(f'{OUT}/assets.c','w').write('#pragma bank 1\n#include "assets.h"\n'+'\n'.join(C)+'\n')

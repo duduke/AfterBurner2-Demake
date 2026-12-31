@@ -50,6 +50,9 @@ SONGS={
  'clear':dict(bpm=164,sec=[C1],once=1),
  'over':dict(bpm=110,sec=[O1],once=1),
 }
+# which of the songs above plays where: title, sectors 1 to 8, enemy ace, sector clear, game over, ending
+SLOTS=[0, 1,2,1,2,1,2,1,2, 3,4,5,0]
+DIR_TAG='RSMUSIC1'
 MINOR={'E5','A5','B4','D5','G5','A4'}  # chords voiced minor when a third is needed (key context)
 def third(root,name,key):
     """diatonic third of root inside key (set of pitch classes)"""

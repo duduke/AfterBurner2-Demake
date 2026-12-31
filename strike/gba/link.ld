@@ -12,5 +12,6 @@ SECTIONS {
   .bss (NOLOAD) : { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end = .; } >iw
   .ew (NOLOAD) : { *(.ewram*) } >ew
   .assets : { . = ALIGN(4); *(.assets*) } >rom
+  .music : { . = ALIGN(4); __music = .; *(.music*) } >rom   /* last: the music converter rewrites everything from here on */
   /DISCARD/ : { *(.ARM.exidx*) *(.comment) *(.note*) }
 }
