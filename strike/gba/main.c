@@ -631,7 +631,7 @@ static void run_refuel(void){
 }
 static void run_landing(void){
   int keep=stage;mission_begin(2,0);dma3(a_carrier,(void*)(0x06010000+T_EN*32),4096);dma3(a_objpal+22*32,(void*)(0x05000200+32*P_E0),16);banner="LANDING";bannert=120;SFX(0,v_ball,256);
-  int tries=0,done=0,d16=1780*16,say=0;ex_=(rnd(2)?50:-50)*16;ey_=26*16;
+  int tries=0,done=0,grade=0,d16=1780*16,say=0;ex_=(rnd(2)?50:-50)*16;ey_=26*16;
   for(int t=0;;t++){
     step();if(T.bot&&!done)steer(ex_/2-vx*3,-ey_/2-vy*3);
     player();roll=0;
@@ -642,13 +642,18 @@ static void run_landing(void){
       if(say)say--;if(!say&&t>150&&dist>160){if(ey_>14*16){SFX(0,v_high,256);say=150;}else if(ey_<-10*16){SFX(0,v_low,256);say=120;}}
       textline=dist>120&&bannert==0?(ey_>9*16?"HIGH. EASE DOWN":ey_<-8*16?"LOW. PULL UP":ABS(ex_)>14*16?(ex_>0?"COME RIGHT":"COME LEFT"):"ON THE BALL"):0;
       if(dist<=78){int ax=ABS(ex_),ay=ABS(ey_);textline=0;
-        if(ax<16*16&&ay<12*16){int g=ax+ay;done=1;shake=26;flashw=3;SFX(2,hit,256);SFX(0,v_trap,256);SFX(3,whoosh,256);banner=g<8*16?"3 WIRE. PERFECT":g<16*16?"2 WIRE. GOOD":"TRAPPED";score+=g<8*16?10000:g<16*16?6000:3000;if(g<16*16&&lives<5)lives++;bannert=200;}
+        if(ax<16*16&&ay<12*16){int g=ax+ay;done=1;grade=g<8*16?3:g<16*16?2:1;shake=26;flashw=3;SFX(2,hit,256);SFX(0,v_trap,256);SFX(3,whoosh,256);banner=g<8*16?"3 WIRE. PERFECT":g<16*16?"2 WIRE. GOOD":"TRAPPED";score+=g<8*16?10000:g<16*16?6000:3000;if(g<16*16&&lives<5)lives++;bannert=200;}
         else if(tries++<1){banner="BOLTER. GO AROUND";bannert=110;SFX(0,v_bolter,256);d16=1300*16;ex_=(rnd(2)?40:-40)*16;ey_=24*16;bright=12;}
         else{done=60;banner="DIVERTED";bannert=150;}}}
     else{spd=spd>400?spd-400:0;if(done<60)spd=MAX(0,7*256-done*90);engvol=60;if(++done>140){bright=(done-140)/2;if(done>172)break;}}
     T.score=score;render();if(done){H=H;}wait_flip(1);
   }
-  mission=0;clear_all();stage=keep;gfx_init();
+  mission=0;clear_all();
+  if(grade){static const char*const g[3]={"TRAPPED","GOOD TRAP","PERFECT TRAP"};
+    show_picture(a_deck);engvol=0;for(int i=-16;i<0;i++){bright=i;no=0;wait_flip(0);}bright=0;
+    for(int t=0;t<260;t++){readkeys();no=0;bigc(8,g[grade-1]);text(70,146,"SCORE");num(120,146,score,7);wait_flip(0);if(t>40&&hit&&!T.bot)break;}
+    fade(0,-16);}
+  stage=keep;gfx_init();
 }
 static int sector;
 static int run_title(void){

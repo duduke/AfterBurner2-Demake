@@ -20,6 +20,7 @@ void plat_vbl(void){
     uint16_t a=en_addr[obkind]; SWITCH_ROM(1); xmode=en_bank[obkind]; a=en_addr[obkind]; SWITCH_ROM(xmode); xmode=0; VBK_REG=0;
     if(obslot){ DMA(a,0x87C0u,3); VBK_REG=1; a+=64; DMA(a,0x8000u,71); } else DMA(a,0x8300u,75);
     obq=2; if(plpend)goto jet; return; }
+  { static uint8_t rest; if(gmode&&plpend&&xmode==2&&!rest){xmode=0;rest=1;}else rest=0; }   /* large aircraft need the time after the stream, so there the jet goes alone */
   VBK_REG=0; SWITCH_ROM(xbank);
   if(xmode==1){ uint16_t m=back?0x9C80:0x9880,a; DMA(xaddr,m,41); VBK_REG=1; a=xaddr+(back?1344:672); DMA(a,m,41); VBK_REG=0; }
   else if(xmode==2){ VBK_REG=back; DMA(xaddr,0x8900u,83); c_src=xaddr+84*16; c_dst=0x8900u+84*16; c_vbk=back; c_bank=xbank; flip=1; if(!plpend)DMA(c_src,c_dst,0x80|(uint8_t)(xn-85)); }

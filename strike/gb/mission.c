@@ -84,7 +84,7 @@ __endasm;
 }
 /* symmetrical picture, columns taken from the outside in or the other way round: ten objects a line is all there is */
 static void bigput(uint8_t x,uint8_t y,uint8_t id,uint8_t hc,uint8_t rows,uint8_t at,uint8_t in){
-  uint8_t t=(uint8_t)((ID_EN+id)<<1),w=hc<<3,h=hc<<1; if(no+h*rows>40)rows=(uint8_t)(40-no)>=h?1:0; if(!rows)return;
+  uint8_t t=(uint8_t)((ID_EN+id)<<1),w=hc<<3,h=hc<<1; while(rows&&no+h*rows>40)rows--; if(!rows)return;
   q_y=y+16-(rows<<3); q_a=at; q_n=hc;
   if(in){t+=h-2;q_s=(uint8_t)-8;q_u=(uint8_t)-2;}else{q_s=8;q_u=2;}
   for(;rows;rows--){ q_t=t; if(in){q_x=x;q_r=x+8;}else{q_x=x+8-w;q_r=x+w;} pairs(); t+=h; q_y+=16; no+=h; }
@@ -105,15 +105,15 @@ void mission_draw(void){
       { int8_t ex=(int8_t)(dx_-x)>>2,ey=(int8_t)(dy_-y-8)>>2; uint8_t u=x,v=y+9; for(i=0;i<4;i++){ob(u,v,ID_EN+18,A_BIG);u+=ex;v+=ey;} } }
     if(qv)bigput(x,y,f0[size],hc[size],hr[size],A_BIG,frame&1); }
   else { /* the ship hangs from the horizon; its left edge column carries the approach light */
-    if(!done||done<3){ int8_t e=(int8_t)(dy_-ply)>>1; e=e>17?17:e<-17?-17:e; ob(9,70-e,ID_TRC,A_DOT); ob(4,70,ID_EN+29,A_BIG);ob(14,70,ID_EN+29,A_BIG); }
+    if(!done||done<3){ int8_t e=(int8_t)(dy_-ply)>>1; e=e>17?17:e<-17?-17:e; ob(9,70-e,ID_TRC,A_DOT); ob(4,70,ID_EN+29,A_BIG);if(size<3)ob(14,70,ID_EN+29,A_BIG); }
     i=size; y=hy+3+(cr[i]<<3); dx_=x; if(i==2)ob(x+20,hy+9,ID_EN+26,A_BIG); if(i==3){ob(x+27,hy+3,ID_EN+27,A_BIG);ob(x+27,hy+19,ID_EN+28,A_BIG);}
-    bigput(x,y,cf[i],i==0?1:i==1?2:i==2?3:4,cr[i],A_BIG,0); }
+    bigput(x,y,cf[i],i==0?1:i==1?2:i==2?3:4,cr[i],A_BIG,frame&1); }
   _shadow_OAM_base=(uint8_t)((uint16_t)shadow_OAM>>8);
 }
 static void bar(uint8_t p,uint8_t v,uint8_t n){uint8_t i;for(i=0;i<n;i++)hud[p+i]=i<v?42:38;}
 void efire(uint8_t x,uint8_t y){ uint8_t j; EShot*s=es; for(j=0;j<3;j++,s++)if(!s->on){s->on=1;s->t=0;s->x0=(int8_t)(x-80);s->y0=(int8_t)(y-hy);s->sx=x;s->sy=y;s->tx=plx;s->ty=ply;fe=1;SFX(SFX_FIRE);return;} }
 void boss_start(uint8_t kind){
-  uint8_t i; Enemy*e; gmode=1; which=kind-10; size=0; dead=dying=atk=esc=0; osize=255; mt=0; bx=0;by=which?-8:6; left=PARTS; say(bname[which]); SFX(SFX_BIG); hpmax=(24+stage*3);
+  uint8_t i; Enemy*e; gmode=1; which=kind-10; size=0; dead=dying=atk=esc=0; osize=255; mt=0; bx=0;by=which?-8:6; left=PARTS; say(bname[which]); SFX(SFX_BIG); hpmax=18+(stage<<1);
   for(i=0,e=en;i<PARTS;i++,e++){ memset(e,0,sizeof(Enemy)); e->on=1; e->boss=2; e->kind=kind; e->hp=hpmax; e->px=-128;
 #ifndef CGB
     e->lk=255;dl[i].k=0;
@@ -145,7 +145,7 @@ static void boss_tick(void){
   if(!mesgt){ if(hudrows!=2){hudrows=2;for(i=20;i<40;i++)hud[i]=38;puts_at(20,bname[which]);} if(!(frame&7))bar(32,(uint8_t)((hp*8+hpmax*PARTS-1)/(hpmax*PARTS)),8); }
   if(mt<150||over||!qv)return;
   /* attack: what each one fires, and how often */
-  atk+=STEP; if(atk>=(which==LUN?200:which==1?170:which==BEAR?150:130))atk=0; i=atk;
+  atk+=STEP; if(atk>=(which==LUN?200:which==1?170:which==BEAR?150:130))atk=0; i=atk; if(!i&&!ammo)ammo=2;
   if(which==LUN){if(i==0||i==14||i==28)efire(qx+(i>>1)-7,qy-10);}
   else if(which==SWAN){if(i==0||i==12||(stage==7&&i==24))efire(qx,qy+6);}
   else if(i==0||(which==BEAR&&i==20))efire(qx,qy+4);
