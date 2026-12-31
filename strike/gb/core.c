@@ -9,7 +9,7 @@ uint8_t six; /* frames left with a fighter on our tail */
 uint8_t *op; uint8_t st[2],obq,obslot,obkind,gmode,cruise=32,gx,gy,ghit; uint16_t t_frames,t_vbl,t_flips; uint8_t t_worst; volatile uint8_t sfxq;
 static uint8_t fxacc,yacc; static uint8_t tapl,tapr; static int8_t rc,rs; static int8_t trx,try_; static uint8_t trt,trx0,try0; uint8_t rngv=77;
 uint8_t fe; static uint8_t fp,fb; /* any enemy missile / own missile / blast alive: lets quiet frames skip whole loops */
-uint8_t obn;
+uint8_t obn; uint8_t gone,dbx[12],dby[12];
 #ifdef CGB
 #define TILE(id) ((uint8_t)((id)<<1)&0x7f)
 #define BK(id) ((id)&64?8:0)
@@ -148,7 +148,7 @@ FN void kill(Enemy*e,uint8_t i){
   boom(e->sx,e->sy,(e->fl&7)>2);lose(e,i);
 }
 FN void hurt(void){
-  if(inv)return; inv=90;shake=16;flash=5;chain=0;chaint=0;SFX(SFX_HIT); if(hull)hull--; if(!hull){over=1;boom(plx-8,ply,1);boom(plx+10,ply-4,1);SFX(SFX_BIG);}
+  if(inv|cleared)return; inv=90;shake=16;flash=5;chain=0;chaint=0;SFX(SFX_HIT); if(hull)hull--; if(!hull){over=1;boom(plx-8,ply,1);boom(plx+10,ply-4,1);SFX(SFX_BIG);}
 }
 FN void autopilot(void){
   uint8_t i,bs=255; Enemy*e=en,*b=0;
@@ -273,11 +273,13 @@ FN void shots(void){
 #ifndef CGB
 #include "draw_dmg.h"
 #else
+#include "wreck.h"
 FN void draw(void){
-  uint8_t i,k,n,at,x,y; static uint8_t rotn;
+  uint8_t i,k,n,at,x,y,t_id; static uint8_t rotn;
   _shadow_OAM_base=0; op=(uint8_t*)shadow_OAM; obn=0;     /* no OAM DMA from a half-built list */
   if(!over&&gmode<2)half2(rx,ry,ID_RET,P_RET);
-  if(!over||over<3)if(!(inv&4)||bot){ /* the F-14: 6x2 objects from whichever half of the double buffer is ready */
+  if(over&&!gone)burning();
+  if(over?!gone:(!(inv&4)||bot)){ /* the F-14: 6x2 objects from whichever half of the double buffer is ready */
     uint8_t t=plbuf?24:0; x=plx-16; y=ply;
 #ifdef CGB
     const uint8_t*a=plat;
@@ -298,7 +300,8 @@ FN void draw(void){
     one(x,y,ID_PMIS0,P_MIS);
     if(p->t>3){k=far_s[p->t-3];one(p->x0+mul6((int8_t)(p->tx-p->x0),k),p->y0+mul6((int8_t)(p->ty-p->y0),k)+2,ID_SMK0,P_MIS);}}
   if(++rotn>=NE)rotn=0; k=rotn;
-  for(n=NE;n;n--){Enemy*e=&en[k]; if(++k>=NE)k=0; if(!e->on||!e->vis)continue;
+  n=NE; if(gone&&(frame&1)&&(uint8_t)(over-gone)<24)n=0;   /* the blast needs the room */
+  for(;n;n--){Enemy*e=&en[k]; if(++k>=NE)k=0; if(!e->on||!e->vis)continue;
     uint8_t s=e->fl&7,v=(e->fl&8)?7:0,b=(e->fl>>4)&3,id; at=PAL_E(e); x=e->sx;y=e->sy;
 #ifdef CGB
     if(e->flash)at=P_FIRE; id=(e->type?ID_EN+EN_OBJS:ID_EN);
@@ -320,6 +323,9 @@ FN void draw(void){
     if(++b->t>18)b->t=0;
 #endif
     b->y+=(b->y>hy)?1:0;}
+  if(gone){ uint8_t*q=dby; k=(frame&4?S_FLIPX:0)|(frame&8?S_FLIPY:0); t_id=plbuf?12:0;
+    for(i=0;i<12;i++,q++)if(*q)one(dbx[i],*q,t_id+i,plat[i]^k);
+    wreck(); }
   i=obn; while(i<40){*op=0;op+=4;i++;}      /* a for loop here is miscompiled when the list is already full */
   if(!gmode)_shadow_OAM_base=(uint8_t)((uint16_t)shadow_OAM>>8);   /* otherwise mission_draw still has something to add */
 }
@@ -355,8 +361,8 @@ void game_frame(void){
 #endif
     {keys=0;autopilot();}if(over|cleared)keys=0;if(bot&2)inv=9;} hit=keys&~prevk;
   frame++;
-  if(over)keys=hit=0;
-  player();
+  if(over){if(over>40&&(hit&J_START)&&!demo)over=255;keys=hit=0;phase+=spd;}   /* fall() flies it now */
+  else player();
   { extern int8_t r_c[9],r_s[9]; rc=r_c[wang]; rs=r_s[wang]; }
   TP(0);enemies(); TP(1);shots(); TP(2);draw();TP(3);
   if(flash)flash--;
@@ -406,7 +412,7 @@ void main(void){
     flow_title();                                  /* sets demo and the first sector */
     for(;;){
       load_stage();
-      while(cleared<150&&over<110&&demo!=2&&!(demo&&t_frames>2400))game_frame();
+      while(cleared<150&&over!=255&&demo!=2&&!(demo&&t_frames>2400))game_frame();
       if(demo)break;
       if(over){ if(lives)lives--; else { game_over(); if(!lives)break; } hull=4; continue; }
       hull=4; retry=0; ++stage; if(stage==3||stage==6)mission(2); if(stage==4||stage==8)mission(3); retry=0; if(stage==8){ending();break;}

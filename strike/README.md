@@ -39,6 +39,10 @@ Each version is drawn separately for its own screen. The pictures show sectors 1
 - **Refueling** (after sectors 3 and 6). Hold the nose in the basket behind the tanker until the bar fills. You get missiles and a spare jet.
 - **Carrier landing** (after sectors 4 and 8). Line up with the deck and keep the ball level with the line: too high, ease down; too low, climb. A clean trap gives a spare jet and points. Miss the wires and you go around once.
 
+- **Losing the jet.** The hit that takes your last shield ends in one of three ways, picked at random: the F-14 burns and blows up in the air, goes down nose first trailing fire, or rolls all the way to the ground. Start skips ahead.
+
+![The three endings: explosion, burning dive, roll; Advance on top, Color and original below](docs/losses.png)
+
 Refueling and landing never cost a life.
 
 ![A strike run, refueling, a boss and a landing; Advance on top, Color and original below](docs/screens.png)

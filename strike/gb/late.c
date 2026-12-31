@@ -104,12 +104,45 @@ static void tail(void){
   if(!(six&15))SFX(SFX_WARN);else if(!(six&7))SFX(SFX_GUN);
   if(six==75||six==1)hurt(); six--;
 }
+/* ---- losing the F-14: 0 it burns and blows up in the air, 1 it goes down nose first trailing fire, 2 it rolls all the way down.
+ * Picked at random. 1 and 2 end on the ground. The wreckage is the twelve objects of the jet itself, let go of each other. ---- */
+uint8_t doom; static uint8_t fdir,fhy; static int8_t dvy[12];
+static void shatter(void){
+  uint8_t k,x=plx-20; gone=over; flash=6; shake=24; roll=0; SFX(SFX_BIG);
+  for(k=0;k<12;k++){ dbx[k]=x; dby[k]=k<6?ply-8:ply+8; dvy[k]=(k<6?-4:-2)-(int8_t)(rnd()&3); x+=8; if(k==5)x=plx-20; }
+  boom(plx-14,ply-6,1);boom(plx+14,ply-2,1);boom(plx,ply-14,1);boom(plx+2,ply+4,1);
+}
+static void fall(void){
+  uint8_t k,t=++over;
+  if(t==2){ k=rnd(); doom=k<85?0:k<170?1:2; fdir=plx<80; fhy=hy; roll=0; six=0; }
+  if(shake)shake--;
+  hy=fhy+((shake&2)?1:0);
+  if(gone){
+    static const int8_t dvx[6]={-3,-2,-1,1,2,3};
+    if(!(t&3)){ if(wang)wang--; bank-=bank>>2; if(spd>24)spd-=2; }
+    k=(uint8_t)(t-gone); if(k<30&&!(k&7))boom(dbx[k>>2],dby[k>>2],0);
+    if(k>58||t>250){over=255;return;}
+    for(k=t&1;k<12;k+=2)if(dby[k]){ dbx[k]+=dvx[k>5?k-6:k]; dby[k]+=dvy[k]; if(!(t&6))dvy[k]++; if(dby[k]>150||dbx[k]>168)dby[k]=0; }
+    return; }
+  if(!(t&7)){ boom(plx-12+(rnd()&23),ply-6-(rnd()&7),0); SFX(t&8?SFX_BOOM:SFX_HIT); }
+  if(!doom){ plf=(t&8)?15:19; if(!(t&3)&&ply>50)ply--; if(t==36)shatter(); return; }
+  if(spd<56)spd++;
+  if(t<14){if(t&1)ply--;} else if(t<50?(t&1):1)ply++;
+  if(!(t&3)&&fhy>40)fhy--;
+  if(doom==1){ plf=(t&16)?(fdir?5:1):(fdir?6:0); bank=fdir?20:-20; wang=(t&16)?2:3; wmir=!fdir; if(!(t&3)){if(fdir)plx++;else plx--;} }
+  else { k=t-6;
+    if(t==7)SFX(SFX_ROLL);
+    if(t>6&&k<34){ static const uint8_t ra[17]={1,2,4,5,5,6,6,7,7,8,8,8,7,7,6,6,5}; uint8_t d=k>>1; roll=k; rolldir=fdir?1:-1; wang=d<11?ra[d]:ra[21-d]; wmir=(d<11)==!fdir; }
+    else { roll=0; wang=2; wmir=!fdir; }
+    k=(t>>1)&15; plf=42+(fdir?k:(16-k)&15); }
+  if(ply>=118)shatter();
+}
 static void director(void){
   uint8_t i; const uint8_t*p;
   if(wt)wt--;
   if(six){if(cleared|over)six=0;else tail();}
   if(cleared){cleared++;if(cleared==200)cleared=199;return;}
-  if(over){over++;return;}
+  if(over){fall();return;}
   if(gmode){mission_tick();return;}
   if(gleft|gi){ /* strike run */
     if(gleft){if(!wt){ground_next();wt=16;}return;}
@@ -157,7 +190,7 @@ void load_stage(void){
     dl[i].k=0;
 #endif
   } for(i=0;i<3;i++)es[i].on=0; for(i=0;i<4;i++)bm[i].t=0; ps[0].on=ps[1].on=0;
-  six=alive=locks=warn=shake=over=cleared=bossw=roll=rollcd=flash=0; bank=vx=vy=0; plx=80;ply=88;rx=80;ry=50;hy=52;wang=0;wmir=0; wave=255;wt=100;spd=48;heat=48;burnlock=0;inv=60;plpend=0;
+  six=alive=locks=warn=shake=over=gone=cleared=bossw=roll=rollcd=flash=0; bank=vx=vy=0; plx=80;ply=88;rx=80;ry=50;hy=52;wang=0;wmir=0; wave=255;wt=100;spd=48;heat=48;burnlock=0;inv=60;plpend=0;
   if(ammo<40)ammo=40;
   for(i=0;i<14;i++)en_id[i]=en_ids[i]; path6=PATHP(BOSS);
   plat_load();
@@ -169,7 +202,7 @@ void load_stage(void){
   if(bot>>2)wave=(bot>>2)-2;
   hud_reset(); music_play(MUS_SECTOR+stage);
   { static char b[20]; static const char h[]="SECTOR 1 X3"; for(i=0;i<12;i++)b[i]=h[i]; b[7]='1'+stage;b[10]='1'+lives; say(gmode==2?"TANKER AHEAD":gmode?"CALL THE BALL":retry?b:names[stage]); if(!retry)mesgt=130; retry=1; }
-  t_frames=0; t_worst=0; plat_world_on(); GO1();
+  memset((void*)shadow_OAM,0,160); t_frames=0; t_worst=0; plat_world_on(); GO1();
 }
 /* ---- text made of 8x8 objects, used over full-screen pictures ---- */
 static uint8_t on;
