@@ -464,7 +464,7 @@ static void shatter(int up){
 static int falling(void){
   static int end;int s=rolldir;
   dead++;F+=(200-F)/4;keys=0;if(dead==1)end=0;if(dead<5)cutup(dead*12-12);
-  if(dead>24&&(hit&K_START))return 1;
+  if(dead>24&&(hit&K_START)){keys=K_START;return 1;}
   if(gone){spd+=(8*256-spd)>>5;bank-=bank>>3;turn-=turn>>4;pitchs-=pitchs>>4;droll-=droll>>3;if(dead<end-30&&(dead&7)==0)addfx(ox+rnd(260)-130,oy+rnd(140)-40,58*16,1);return dead>end;}
   engvol=150;engstep=170+dead*3;
   if((dead&1)==0)addfx(ox+rnd(80)-40,oy+rnd(40)+10,66*16,(dead&7)<3?2:3);

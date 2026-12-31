@@ -113,7 +113,7 @@ static void shatter(void){
   boom(plx-14,ply-6,1);boom(plx+14,ply-2,1);boom(plx,ply-14,1);boom(plx+2,ply+4,1);
 }
 static void fall(void){
-  uint8_t k,t=++over;
+  uint8_t k,t; if(over==255)return; t=++over;
   if(t==2){ k=rnd(); doom=k<85?0:k<170?1:2; fdir=plx<80; fhy=hy; roll=0; six=0; }
   if(shake)shake--;
   hy=fhy+((shake&2)?1:0);
@@ -202,7 +202,7 @@ void load_stage(void){
   if(bot>>2)wave=(bot>>2)-2;
   hud_reset(); music_play(MUS_SECTOR+stage);
   { static char b[20]; static const char h[]="SECTOR 1 X3"; for(i=0;i<12;i++)b[i]=h[i]; b[7]='1'+stage;b[10]='1'+lives; say(gmode==2?"TANKER AHEAD":gmode?"CALL THE BALL":retry?b:names[stage]); if(!retry)mesgt=130; retry=1; }
-  memset((void*)shadow_OAM,0,160); t_frames=0; t_worst=0; plat_world_on(); GO1();
+  keys=J_START; /* one still held from skipping the crash must not pause */ memset((void*)shadow_OAM,0,160); t_frames=0; t_worst=0; plat_world_on(); GO1();
 }
 /* ---- text made of 8x8 objects, used over full-screen pictures ---- */
 static uint8_t on;
