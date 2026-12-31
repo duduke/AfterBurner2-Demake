@@ -2,9 +2,13 @@
 
 `build/music-converter.html` puts a player's own music into their own copy of Redline Strike. It is one page that runs offline in a current browser: nothing is installed and nothing is uploaded. The game itself ships only with its original soundtrack, and no other music or presets are included here.
 
+![The converter with three games and two recordings loaded](../docs/music-converter.png)
+
+Build the page with `make converter` in `strike/`, or build everything with `make`.
+
 1. Open the page and add any of the three game files.
 2. Add recordings (WAV, FLAC, MP3, OGG, M4A) and, if you have them, MIDI files. A recording and a MIDI file with the same name become one tune. Each tune can have a start, an end and a point to repeat from.
-3. Choose where each tune plays: title, sectors 1 to 8, enemy ace, sector clear, game over, ending. Slots left on Original keep the game's music.
+3. Choose where each tune plays: title, sectors 1 to 8, enemy ace, sector clear, game over, ending. Slots left on Original keep the game's music. Enemy ace plays in every boss fight, sector 7 also plays while refueling, and sector 1 during the carrier landing.
 4. Convert and save the new game files. A converted file can be converted again.
 
 Converted files contain the music you added, so share them only if you may share that music.

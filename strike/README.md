@@ -1,8 +1,24 @@
 # Redline Strike
 
+![Title screens on Game Boy Advance, Game Boy Color and Game Boy](docs/titles.png)
+
 An original into-the-screen jet shooter with a separate, purpose-built engine for each of three consoles: Game Boy Advance, Game Boy Color and the original Game Boy. You fly an F-14 through eight sectors against MiGs, Sukhois, bombers, transports, ground targets and five bosses, with air refueling and carrier landings in between. The name, sectors, art, music and sound are made for this game.
 
-![Strike run, refueling, boss and landing on Game Boy Advance, Game Boy Color and Game Boy](docs/screens.png)
+## Sectors
+
+Each version is drawn separately for its own screen. The pictures show sectors 1 to 4, then 5 to 8.
+
+**Game Boy Advance**
+
+![Eight sectors on Game Boy Advance: sea, desert, forest, city at night, ice, lava, clouds, enemy base](docs/gba.png)
+
+**Game Boy Color**
+
+![The same eight sectors on Game Boy Color](docs/gbc.png)
+
+**Game Boy**
+
+![The same eight sectors on the original Game Boy](docs/gb.png)
 
 ## Controls
 
@@ -18,28 +34,29 @@ An original into-the-screen jet shooter with a separate, purpose-built engine fo
 
 - **CHECK SIX!** An enemy is on your tail. Roll (or brake, on the Advance) and it overshoots into your sights. Ignore it and it fires.
 - **LOW PASS** (Advance only). A run of obstacles stands in your path. Weave between them, or roll through. Near misses score.
-
-- **GROUND TARGETS** (sectors 2, 5 and 8). A strike run over tanks, missile launchers, radar, fuel, flak and silos. Fly low to bring the reticle down to them. The more you hit, the bigger the bonus.
+- **Strike runs** (sectors 2, 5 and 8). Fly over tanks, missile launchers, radar, fuel, flak and silos. Fly low to bring the reticle down to them. The more you hit, the bigger the bonus.
 - **Bosses.** Large aircraft are shot down part by part: lock an engine, destroy it, move on to the next. Each part gives back missiles. Sector 1 ends with a sea-skimming ground-effect ship, 2 with an Il-76, 4 with an Su-47 ace, 6 with a Tu-95, and 8 with a Tu-160 followed by two aces.
 - **Refueling** (after sectors 3 and 6). Hold the nose in the basket behind the tanker until the bar fills. You get missiles and a spare jet.
 - **Carrier landing** (after sectors 4 and 8). Line up with the deck and keep the ball level with the line: too high, ease down; too low, climb. A clean trap gives a spare jet and points. Miss the wires and you go around once.
 
 Refueling and landing never cost a life.
 
+![A strike run, refueling, a boss and a landing; Advance on top, Color and original below](docs/screens.png)
+
 Pick the starting sector with the D-pad on the title screen. Sweep the reticle over fighters to lock up to three.
 
 ## Who you meet
 
-| Sector | Aircraft | Also |
-|---|---|---|
-| 1 | MiG-21, MiG-23 | boss: ground-effect ship |
-| 2 | Su-25, MiG-23 | two strike runs; boss: Il-76 |
-| 3 | MiG-29, MiG-23, An-26 transports | then refueling |
-| 4 | MiG-29, Su-27 | boss: Su-47; then a carrier landing |
-| 5 | MiG-31, Su-25, Tu-22M bombers | two strike runs |
-| 6 | Su-27, MiG-31 | boss: Tu-95; then refueling |
-| 7 | Su-57, Su-27, Tu-22M bombers | |
-| 8 | Su-57, Su-27 | two strike runs; bosses: Tu-160, two Su-47; then the last landing |
+| Sector | Name | Aircraft | Also |
+|---|---|---|---|
+| 1 | Open Water | MiG-21, MiG-23 | boss: ground-effect ship |
+| 2 | Dust Devil | Su-25, MiG-23 | two strike runs; boss: Il-76 |
+| 3 | Greenline | MiG-29, MiG-23, An-26 transports | then refueling |
+| 4 | Neon Grid | MiG-29, Su-27 | boss: Su-47; then a carrier landing |
+| 5 | Whiteout | MiG-31, Su-25, Tu-22M bombers | two strike runs |
+| 6 | Fire Ridge | Su-27, MiG-31 | boss: Tu-95; then refueling |
+| 7 | Above It All | Su-57, Su-27, Tu-22M bombers | |
+| 8 | Black Gate | Su-57, Su-27 | two strike runs; bosses: Tu-160, two Su-47; then the last landing |
 
 ## Your own music
 
