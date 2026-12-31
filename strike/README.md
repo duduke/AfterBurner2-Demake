@@ -1,8 +1,8 @@
 # Redline Strike
 
-An original into-the-screen jet shooter with a separate, purpose-built engine for each of three consoles: Game Boy Advance, Game Boy Color and the original Game Boy. You fly an F-14 through eight sectors against MiGs, Sukhois, bombers, transports, ground targets and five bosses, with air refueling and carrier landings in between. The name, sectors, art, music and sound are made for this game; nothing is taken from another game, and it shares no code or data with the rest of this repository.
+An original into-the-screen jet shooter with a separate, purpose-built engine for each of three consoles: Game Boy Advance, Game Boy Color and the original Game Boy. You fly an F-14 through eight sectors against MiGs, Sukhois, bombers, transports, ground targets and five bosses, with air refueling and carrier landings in between. The name, sectors, art, music and sound are made for this game.
 
-![Strike run, boss, refueling and landing on Game Boy Advance, Game Boy Color and Game Boy](docs/screens.png)
+![Strike run, refueling, boss and landing on Game Boy Advance, Game Boy Color and Game Boy](docs/screens.png)
 
 ## Controls
 
