@@ -159,6 +159,7 @@ typedef struct{s16 x,y,z;u8 t,k;}Fx;
 typedef struct{s16 x,z,y;u8 k,ob;}Prop;
 static Enemy en[11];static Shot pm[4],em[7];static Fx fx[26];static int fxn;EWRAM static Prop pr[30];static struct{s16 x,y,dx,dy;u8 t;}tr[6];
 static int ox,oy,vx,vy,bank,pitchs,turn,roll,rolldir,spd,heat,burnlock,hull,lives,inv,ammo,score,hiscore,chain,chaint,kills,stage,wave,wt,left,shake,rx,ry,locks,warn,demo,frame,alive,bannert,flashw;
+static int dead,droll;static u8 doom,gone;static struct{s16 x,y,z,vx,vy,a,w;}bit[4];EWRAM static u8 bitpic[2048];   /* losing the jet: see falling() */
 static int rollcd;static const char*banner,*textline;static u16 keys,prev,hit;
 static int shock,shocky,slalom,slalomn,obk,six,sixok,sixcool,storm;   /* set pieces: see set_pieces() */
 typedef struct{s32 x,y,z;s16 vx,vy,t,ang;u8 on,type,view;}Wreck;static Wreck wk[2];static int tapt[2];static const u8*th;static u16 propcfg[8];static int prophh[3],propinv[3];static u8 st[2];   /* what sprite slots A and B hold */
@@ -372,8 +373,8 @@ static void enemies(void){
 
 /* ================= player ================= */
 static void hurt(void){
-  if(inv)return;hull--;inv=100;shake=20;flashw=6;chain=0;SFX(1,hit,256);
-  if(hull<=0){SFX(2,bigboom,256);for(int i=0;i<5;i++)addfx(ox+rnd(200)-100,oy+rnd(120)-60,(62+i*3)*16,1);}else if(hull==1)SFX(0,v_down,256);
+  if(inv||hull<=0)return;hull--;inv=100;shake=20;flashw=6;chain=0;SFX(1,hit,256);
+  if(hull<=0){SFX(2,bigboom,256);for(int i=0;i<3;i++)addfx(ox+rnd(200)-100,oy+rnd(120)-60,(62+i*3)*16,1);doom=1+((rnd(256)+T.vbl)&255)%3;dead=gone=droll=roll=bannert=0;rolldir=ox>0?-1:1;}else if(hull==1)SFX(0,v_down,256);
 }
 #define HOME (-8*16)
 static u16 autopilot(void){
@@ -442,13 +443,52 @@ static int sunon,sunx,suny;
 /* ================= flying missions: tanker and carrier ================= */
 static int dgx,dgy,dgz,ex_,ey_,dist,fuelshow;   /* drogue position; landing errors (+x carrier to the right, +y too high) and range */
 /* ================= draw everything ================= */
-static int camroll(int withroll){int a=(bank*56)>>8;if(withroll&&roll){int r=roll*1024/36;/* ease in-out */ int q=(r*r>>10)*(3072-2*r)>>10;a+=rolldir*q;}return -a;}
+static int camroll(int withroll){int a=(bank*56)>>8;if(withroll)a+=droll;if(withroll&&roll){int r=roll*1024/36;/* ease in-out */ int q=(r*r>>10)*(3072-2*r)>>10;a+=rolldir*q;}return -a;}
+/* ================= losing the F-14 =================
+ * The last hit ends in one of three ways, picked at random: 1 it burns for a moment and blows up in the air, 2 it goes down nose first trailing fire,
+ * 3 it rolls all the way down. 2 and 3 end on the ground. The wreckage is the jet's own picture cut along ragged lines into four sprites. */
+static void cutup(int y0){   /* a quarter of the picture per frame, so the blast itself costs nothing */
+  static const u8 cx[4]={0,32,16,16},cy[4]={16,16,4,28};const u8*p=a_player+19*2048;
+  if(!y0)for(int i=0;i<512;i++)((u32*)bitpic)[i]=0;
+  for(int y=8+y0;y<20+y0;y++){int j=(y*5^y>>1)&3;for(int x=0;x<64;x++){int c=p[((y>>3)*8+(x>>3))*32+(y&7)*4+((x&7)>>1)];c=x&1?c>>4:c&15;if(!c)continue;
+      int k=x<23+j?0:x>40-j?1:y<30+((x*3)&3)?2:3,u=x-cx[k],v=y-cy[k];if((unsigned)u<32&&(unsigned)v<32)bitpic[k*512+((v>>3)*4+(u>>3))*32+(v&7)*4+((u&7)>>1)]|=u&1?c<<4:c;}}
+}
+static void shatter(int up){
+  static const s8 dx[4]={-22,22,0,0},dy[4]={0,0,8,-10};
+  for(int i=0;i<4;i++){bit[i].x=ox+dx[i]*5;bit[i].y=oy+dy[i]*5;bit[i].z=62*16;bit[i].vx=dx[i]/2+rnd(12)-6;bit[i].vy=up+rnd(18)+(i==2?14:0);bit[i].a=0;bit[i].w=(i&1?-1:1)*(18+rnd(26));}
+  plframe=bitpic;gone=1;for(int i=0;i<N(wk);i++)wk[i].on=0;
+  for(int i=0;i<7;i++)addfx(ox+rnd(300)-150,oy+rnd(200)-80,(50+i*4)*16,1);
+  shock=1;shocky=80+(hor>>4)-((oy*796)>>12);flashw=7;shake=26;engvol=0;SFX(2,bigboom,256);SFX(1,boom,256);
+}
+/* one frame of it; nonzero when it is time to move on */
+static int falling(void){
+  static int end;int s=rolldir;
+  dead++;F+=(200-F)/4;keys=0;if(dead==1)end=0;if(dead<5)cutup(dead*12-12);
+  if(dead>24&&(hit&K_START)){keys=K_START;return 1;}
+  if(gone){spd+=(8*256-spd)>>5;bank-=bank>>3;turn-=turn>>4;pitchs-=pitchs>>4;droll-=droll>>3;if(dead<end-30&&(dead&7)==0)addfx(ox+rnd(260)-130,oy+rnd(140)-40,58*16,1);return dead>end;}
+  engvol=150;engstep=170+dead*3;
+  if((dead&1)==0)addfx(ox+rnd(80)-40,oy+rnd(40)+10,66*16,(dead&7)<3?2:3);
+  if(dead%11==3){addfx(ox+rnd(180)-90,oy+rnd(60)-20,60*16,4);shake=MAX(shake,3);SFX(2,boom,110);}
+  if(doom==1){
+    bank+=((dead&8?150:-150)-bank)>>3;pitchs+=(200-pitchs)>>3;oy+=dead<14?4:-1;
+    if(dead>8&&dead%5==0)addfx(ox+rnd(260)-130,oy+rnd(80)-30,58*16,4);
+    if(dead==30){shatter(10);end=dead+74;}
+    return 0;}
+  vy=dead<14?6-dead/2:vy-(dead%5==0);if(vy<-5)vy=-5;oy+=vy;
+  pitchs+=((dead<8?256:-256)-pitchs)>>3;spd+=(14*256-spd)>>5;
+  if(doom==2){bank+=(s*(170+((dead&16)?70:-50))-bank)>>4;ox+=s*(dead>>4);ox=CLAMP(ox,-352,352);turn+=(s*200-turn)>>5;}
+  else{bank+=(0-bank)>>3;int q=MIN(dead*23,1024);droll=dead<45?s*((q*q>>10)*(3072-2*q)>>10):(sn((dead-45)*14)*s*90)>>14;ox+=(sn(dead*24)*7)>>14;if(dead%21==1)SFX(1,roll,200);}
+  if(oy<=-(H*4)+9*16||dead>150){oy=-(H*4)+11*16;shatter(22);end=dead+62;for(int i=0;i<5;i++)addfx(ox+(i-2)*130,oy-30,(56+rnd(20))*16,i&1?1:3);}
+  return 0;
+}
 static void drawplane(void){
+  if(hull<=0&&doom){if(gone)return;}else
   if(hull<=0||(inv&4&&!(T.bot&2)))return;
-  int xr=(ox*796)>>12,yr=(hor>>4)-((oy*796)>>12);int th0=camroll(0);int c=cs(th0),s=sn(th0);
+  int xr=(ox*796)>>12,yr=(hor>>4)-((oy*796)>>12);int th0=camroll(doom);int c=cs(th0),s=sn(th0);
   int x=120+((c*xr-s*yr)>>14),y=80+((s*xr+c*yr)>>14);int burn=spd>14*256,f;
   if(shake){x+=rnd(3)-1;y+=rnd(3)-1;}
-  if(roll){int r=(roll*24/36+(roll*3/36)*0)%24;if(rolldir<0)r=(24-r)%24;f=78+burn*24+r;}
+  if(doom==3){int r=(dead*(dead<40?1:2)*24/30)%24;if(rolldir<0)r=(24-r)%24;f=78+24+r;}
+  else if(roll){int r=(roll*24/36+(roll*3/36)*0)%24;if(rolldir<0)r=(24-r)%24;f=78+burn*24+r;}
   else{int b=(bank*6+(bank<0?-128:128))/256,p=pitchs>90?2:pitchs<-90?0:1;f=burn*39+p*13+b+6;}
   plframe=a_player+f*2048;
   if(no<128){Obj*o=&oam[no++];o->a0=(y-32)&255;o->a1=((x-32)&511)|0xc000;o->a2=T_PL|0x400|P_PL<<12;}
@@ -465,7 +505,7 @@ static void render(void){
   bgx=(120<<8)-bgpa*120-bgpb*80;bgy=(80<<8)-bgpc*120-bgpd*80;if(W!=240){bgx+=jx<<7;bgy+=jy<<7;}
   if(shock&&++shock>29)shock=0;
   {int haze=stage==5||stage==1;lon=shock||(haze&&!heavy);if(lon){lcur^=1;warp(ltab[lcur],bgx,bgy,bgpa,bgpb,bgpc,bgpd,haze,frame);}}
-  hor=(-10*16)+(pitchs>>1)-(oy>>2)+jy*8;altb+=((grun||gtot?-48:0)-altb)>>4;if(mission!=2)H=(40*4)+(oy>>3)+(oy>>4)+altb;else{H=(18*16+dist*18/16+ey_)>>2;if(H<14*4)H=14*4;}
+  hor=(-10*16)+(pitchs>>1)-(oy>>2)+jy*8;altb+=((doom>1?-24:grun||gtot?-48:0)-altb)>>4;if(mission!=2)H=(40*4)+(oy>>3)+(oy>>4)+altb;else{H=(18*16+dist*18/16+ey_)>>2;if(H<14*4)H=14*4;}
   camz+=spd;camx+=(turn*(spd>>5))>>7;skyx+=0;{static int sf;sf+=turn;skyx+=sf>>9;sf&=511;}
   /* matrices: 0..19 shared scale steps, 20..26 enemies, 31 banner */
   no=0;nc=0;for(int i=0;i<128;i++)bucket[i]=0;
@@ -510,18 +550,24 @@ static void render(void){
       for(int i=0;i<4;i++){int u=(i&1?32:-32)*s0>>8,v=(i&2?32:-32)*s0>>8;sx=cx+((c*u-q*v)>>14);sy=cy+((q*u+c*v)>>14);put(400,64,64,0,0xc000,(T_EN+i*64)|P_E0<<12,20,s0>180);}}}
   for(int i=0;i<4;i++)if(pm[i].on&&proj(pm[i].x,pm[i].y,pm[i].z>>4)){int l=level(sc*3/8*1);put(pm[i].z>>4,16,16,0,SQ16,T_MIS|P_MIS<<12,l,levscale[l]>180);}
   for(int i=0;i<N(em);i++)if(em[i].on&&proj(em[i].x,em[i].y,em[i].z>>4)){if(em[i].tgt){int l=level(sc/2+60);put(em[i].z>>4,16,16,0,SQ16,T_TRC|P_FIRE<<12,l,levscale[l]>180);continue;}int l=level(sc+24);put(em[i].z>>4,16,16,0,SQ16,T_EMIS|P_MIS<<12,l,levscale[l]>180);}
-  for(int i=0;i<N(fx);i++){Fx*f=&fx[i];if(!f->t)continue;f->z-=f->k?3:5;if(++f->t>(f->k?25:20)||f->z<14){f->t=0;continue;}
+  for(int i=0;i<N(fx);i++){Fx*f=&fx[i];if(!f->t)continue;f->z-=f->k>1?1:f->k?3:5;if(f->k>1)f->y+=f->k==3?9:6;if(++f->t>(f->k==2?14:f->k==4?19:f->k?25:20)||f->z<14){f->t=0;continue;}
     if(heavy&&!f->k&&((i^frame)&1))continue;   /* crowded: smoke puffs flicker at half rate */
     if(!proj(f->x,f->y,f->z))continue;
-    if(f->k){int l=level(sc*7/8+30);put(f->z,32,32,0,SQ32,(T_BOOM+(f->t/5>4?4:f->t/5)*16)|P_FIRE<<12,l,levscale[l]>180);}
+    if(f->k==2||f->k==4){int l=level(sc/4+20);put(f->k==2?68:50,32,32,0,SQ32,(T_BOOM+(f->t>>2)*16)|P_FIRE<<12,l,levscale[l]>180);}   /* burning jet: flames */
+    else if(f->k==3){int l=level(((sc*(6+f->t))>>7)*5/4+10);put(69,32,32,0,SQ32,(T_BOOM+64)|P_FIRE<<12,l,levscale[l]>180);}   /* and black smoke */
+    else if(f->k){int l=level(sc*7/8+30);put(f->z,32,32,0,SQ32,(T_BOOM+(f->t/5>4?4:f->t/5)*16)|P_FIRE<<12,l,levscale[l]>180);}
     else{int l=level((sc*(4+f->t/3)>>5)+20);put(f->z+4,16,16,0x400,SQ16,(T_SMK+(f->t>9?4:0))|P_FIRE<<12,l,levscale[l]>180);}}
   for(int i=0;i<N(wk);i++){Wreck*w=&wk[i];if(!w->on)continue;w->t++;w->vy-=2;w->x+=w->vx;w->y+=w->vy;w->z-=(spd>>5)+20;w->ang+=26+i*9;int z=w->z>>4;
     if((w->t&3)==1)addfx(w->x,w->y+20,w->z,(w->t&15)==1);
     if(w->y<-(H*4)||z<20||w->t>90){if(z>=20){addfx(w->x,w->y+80,w->z,1);SFX(2,boom,120);}w->on=0;continue;}
     if(!proj(w->x,w->y,z))continue;int ty=st[w->type];if(ty>=LUN){w->on=0;continue;}int s=(sc*espan[ty]/16*4)/244;mat(27+i,theta+w->ang,s<110?s*2:s);
     if(s<110)put(z,32,16,0x4000,SQ32,(T_ENS+w->type*16+w->view*8)|(P_E0+w->type)<<12,27+i,s*2>180);else put(z,64,32,0x4000,0xc000,(T_EN+w->type*64+w->view*32)|(P_E0+w->type)<<12,27+i,s>180);}
+  if(gone)for(int i=0;i<4;i++){if(!bit[i].z)continue;bit[i].x+=bit[i].vx;bit[i].y+=bit[i].vy;bit[i].vy-=2;bit[i].a+=bit[i].w;bit[i].z-=i&1?5:-6;
+    if(bit[i].y<-(H*4)+40){bit[i].y=-(H*4)+40;if(bit[i].vy<-20){bit[i].vy=-bit[i].vy/2;bit[i].w=-bit[i].w;addfx(bit[i].x,bit[i].y,bit[i].z-60,3);}else{bit[i].z=0;addfx(bit[i].x,bit[i].y,60*16,2);continue;}}
+    if(((frame+i)&3)==0)addfx(bit[i].x,bit[i].y,bit[i].z+20,(frame&4)?2:3);
+    if(!proj(bit[i].x,bit[i].y,bit[i].z>>4)){bit[i].z=0;continue;}int q=sc*80/256;mat(27+i,theta+bit[i].a,q);put(bit[i].z>>4,32,32,0,SQ32,(T_PL+i*16)|P_PL<<12,27+i,1);}
   /* weather, by sector: rain, snow, embers */
-  if(stage==2||stage==4||stage==5){static s16 qx[9],qy[9],qz[9];mat(29,theta+110,150);mat(30,theta-110,150);
+  if(!gone)if(stage==2||stage==4||stage==5){static s16 qx[9],qy[9],qz[9];mat(29,theta+110,150);mat(30,theta-110,150);
     for(int i=0;i<(heavy?5:9);i++){qz[i]-=mvz+(mvz>>1);qx[i]-=turnx*8;if(stage!=5)qy[i]-=stage==2?40:12;else qy[i]+=14;
       if(qz[i]<24){qz[i]+=330;qx[i]=(rnd(200)-100)*16;qy[i]=(rnd(110)-(stage==5?70:30))*16;}
       if(!proj(qx[i],qy[i],qz[i]))continue;
@@ -557,7 +603,7 @@ static void render(void){
   {static const s16 sun[8][2]={{40,74},{214,66},{0,0},{150,78},{70,58},{0,0},{128,40},{0,0}};
    if(sun[stage][1]){int xr=(((sun[stage][0]-(int)skyx+128)&255)-128),yr=(hor>>4)-sun[stage][1];
      if(ABS(xr)<126){rotpt(xr,yr);int px=sx-120,py=sy-80;sunx=px;suny=py;sunon=px>-128&&px<128&&py>-88&&py<88;}else sunon=0;}else sunon=0;
-   if(sunon&&no<120&&!heavy&&mission!=2){static const s16 g[4]={-90,-50,60,-150};
+   if(sunon&&no<120&&!heavy&&mission!=2&&hull>0){static const s16 g[4]={-90,-50,60,-150};
      for(int i=0;i<3;i++){Obj*o=&oam[no++];o->a0=((80+((suny*g[i])>>7)-(i==2?8:16))&255)|0x400|(i==2?0:0x300);o->a1=((120+((sunx*g[i])>>7)-(i==2?8:16))&511)|SQ16|(i==2?0:31<<9);o->a2=T_RING|(stage==3?P_MOON:P_SUN)<<12;}}}
   /* depth order: buckets hold the nearest things first; the jet sits at z=65 */
   int done=0;
@@ -673,14 +719,14 @@ static int run_stage(void){
   music(M_SECTOR+stage);
   wave=-1;wt=130;static char bn[]="STAGE 1";bn[6]='1'+stage;banner=bn;bannert=130;ammo=ammo<50?50:ammo;heat=384;spd=16*256;inv=60;
   for(int i=0;i<N(pr);i++)respawn_prop(&pr[i],40+i*50);
-  SFX(0,v_go,230);lastv=T.vbl;T.busymax=0;int out=0,dead=0,boss=0,lastset=-1;slalom=six=shock=0;sixcool=0;for(int i=0;i<N(wk);i++)wk[i].on=0;
+  doom=gone=dead=droll=0;SFX(0,v_go,230);lastv=T.vbl;T.busymax=0;int out=0,boss=0,lastset=-1;slalom=six=shock=0;sixcool=0;for(int i=0;i<N(wk);i++)wk[i].on=0;
   obk=0;for(int i=1;i<3;i++)if(stage==0?i==1:(propcfg[i*2+1]&255)>=(propcfg[i*2+1]>>8)&&prophh[i]>prophh[obk])obk=i;
   for(;;){
     readkeys();if(demo){if(hit&(K_START|K_A))return -1;keys=autopilot();hit=keys&~prev;}
     else if(T.bot){prev=keys;keys=autopilot();hit=keys&~prev;if(T.bot&2)inv=9;}
-    if(!demo&&(hit&K_START)){engvol=0;for(;;){no=0;bigc(60,"PAUSED");wait_flip(0);readkeys();if(hit&K_START)break;}}
+    if(!demo&&hull>0&&(hit&K_START)){engvol=0;for(;;){no=0;bigc(60,"PAUSED");wait_flip(0);readkeys();if(hit&K_START)break;}}
     if(bright>0&&!flashw&&!out)bright--;
-    if(hull>0){player();weapons();}else{keys=0;F+=(200-F)/4;if(++dead>80){engvol=0;return 0;}if(dead%12==1&&dead<60)addfx(ox+rnd(200)-100,oy+rnd(100)-50,60*16,1);}
+    if(hull>0){player();weapons();}else if(falling()){engvol=0;return 0;}
     enemies();if(hull>0&&!out)set_pieces();
     if((stage==2||stage==7)&&!out&&rnd(420)==0&&!bright){bright=11;SFX(2,bigboom,110);}
     /* wave director */
@@ -703,7 +749,7 @@ static int run_stage(void){
         if(*p==HEAVY)spawn_heavy(p[2]);else for(int i=0;i<p[1];i++)spawn(p[0],i,p[1],slot);wt=boss?60:150;}
       nospawn:;
     }
-    if(out){keys|=K_R;out++;spd+=(20*256-spd)>>5;if(out>150){bright=(out-150)/2;if(out>182)return 1;}}
+    if(out){if(inv<9)inv=9;keys|=K_R;out++;spd+=(20*256-spd)>>5;if(out>150){bright=(out-150)/2;if(out>182)return 1;}}
     T.score=score;T.hull=hull;
     if(demo&&frame>60*70)return -1;
     render();wait_flip(1);
@@ -732,7 +778,7 @@ int main(void){
           fade(0,-16);break;}
         continue;}
       if(demo)break;
-      if(lives-->0){hull=4;ox=0;oy=HOME;for(int i=0;i<16;i++){bright=i;no=0;render();wait_flip(1);}continue;}
+      if(lives-->0){for(int i=0;i<16;i++){bright=i;no=0;render();wait_flip(1);}hull=4;ox=0;oy=HOME;vx=vy=bank=turn=pitchs=0;continue;}
       music(M_OVER);save();clear_all();T.state=2;lives=0;banner="GAME OVER";bannert=9999;wave=1;inv=0;bright=0;
       {int cont=0;for(int t=0;t<600;t++){readkeys();spd=8*256;render();textc(110,"START  CONTINUE");num(116,122,9-t/60,1);wait_flip(1);if(hit&K_START){cont=1;break;}}
         bannert=0;if(cont){score=0;lives=2;hull=4;ammo=50;continue;}}

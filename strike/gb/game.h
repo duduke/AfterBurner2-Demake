@@ -27,6 +27,7 @@ typedef struct{ uint8_t t,x,y,big; }Boom;
 extern Enemy en[NE]; extern EShot es[3]; extern PShot ps[2]; extern Boom bm[4];
 extern uint8_t plx,ply,hy,rx,ry,hull,lives,ammo,chain,chaint,inv,roll,frame,stage,demo,locks,warn,shake,spd,phase,wave,wt,alive,over,heat,burnlock,plf,plbuf,plshown,plpend,front,late_frames,cleared,rollcd,flash,bot;
 extern int8_t bank,rolldir,vx,vy,wang; extern uint8_t wmir; extern uint8_t score[7],hi[7]; extern uint8_t keys,hit,prevk; extern uint16_t mesgt; extern uint8_t retry; void game_frame(void); void path_fetch(void);
+extern uint8_t gone,dbx[12],dby[12]; /* losing the jet, see fall() in late.c */
 extern uint8_t six; void hurt(void); extern uint8_t *op; extern uint8_t hud[40],hudshown[40]; extern uint8_t hudrows;
 
 #define PATHP(n) ((const uint8_t*)(PATHS_A+path_off[n]))
