@@ -62,7 +62,7 @@ function toPcm(src,sr,spf,o={}){
   let rms=0;for(let i=0;i<y.length;i++)rms+=y[i]*y[i];rms=Math.sqrt(rms/y.length)||1;
   for(let i=0;i<y.length;i++){let v=y[i]/rms;hp=k*(hp+v-px);px=v;v=hp;e+=(v*v-e)*att;v*=Math.min(1.6,Math.pow(1/(Math.sqrt(e)+.02),.4));lp+=(v-lp)*pre;y[i]=v+.3*(v-lp);}
   const top=pct(y.length>4e5?y.filter((_,i)=>i%7===0).map(Math.abs):y.map(Math.abs),.995)||1;
-  const block=spf*2,n=Math.max(1,ONCE.has(o.slot)?Math.ceil(y.length/block):Math.round(y.length/block))*block,pcm=new Int8Array(n);
+  const block=spf*2,n=Math.max(1,Math.round(y.length/block))*block,pcm=new Int8Array(n);
   let e1=0,e2=0,seed=1;
   for(let i=0;i<n;i++){
     const v=i<y.length?Math.tanh(y[i]/top*1.05)*104:0,w=v-1.4*e1+.55*e2;seed=Math.imul(seed,1103515245)+12345|0;

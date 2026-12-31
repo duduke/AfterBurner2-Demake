@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redline Strike music converter</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17202c;--dim:#566273;--line:#d5dbe4;--hot:#c2330f;--hotink:#fff;--soft:#e9edf3;--bad:#a3151b;--ok:#17653a}
+@media(prefers-color-scheme:dark){:root{--bg:#11161d;--card:#1a212b;--ink:#e9eef5;--dim:#9aa7b8;--line:#303a48;--hot:#ff7a45;--hotink:#1a0d06;--soft:#242d39;--bad:#ff8f8f;--ok:#7fd6a0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 80px}h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:19px;margin:0 0 4px}p{margin:0 0 12px;max-width:68ch}.dim{color:var(--dim);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:20px}
+.drop{display:block;border:2px dashed var(--line);border-radius:8px;padding:18px;text-align:center;cursor:pointer;color:var(--dim)}.drop:hover,.drop.over,.drop:focus-within{border-color:var(--hot);color:var(--ink)}.drop b{color:var(--ink)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+button,select,input[type=text]{font:inherit;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:7px 11px;min-height:38px}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--hot)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}button.go{background:var(--hot);color:var(--hotink);border-color:var(--hot);font-weight:600;padding:10px 20px}
+ul{list-style:none;margin:12px 0 0;padding:0}li.item{border-top:1px solid var(--line);padding:14px 0}.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.name{font-weight:600;overflow-wrap:anywhere;flex:1 1 220px}
+label.t{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:6px}label.t input{width:76px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 24px;margin-top:12px}.slots label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.slots select{width:150px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}progress{width:100%;accent-color:var(--hot);margin-top:12px}#out a{display:inline-block;margin:0 14px 6px 0;color:var(--hot);font-weight:600}
+</style></head><body><main>
+<h1>Redline Strike music converter</h1>
+<p>Put your own music into your own copy of the game. Everything happens on this computer: no file is uploaded, and this page works offline.</p>
+
+<section><h2>1. Game files</h2><p class="dim">Any of redline-strike.gba, .gbc and .gb. A copy you converted before works too.</p>
+<label class="drop" id="dropRom"><input type="file" id="romIn" multiple accept=".gba,.gbc,.gb"><b>Choose game files</b> or drop them here</label><ul id="roms"></ul></section>
+
+<section><h2>2. Your music</h2><p class="dim">Recordings (WAV, FLAC, MP3, OGG, M4A) work for all three versions. The Game Boy and Game Boy Color have four simple sound channels, so a recording is turned into a new arrangement: tempo, bass and drums usually survive, but dense mixes lose parts and the melody can go wrong. If you have a MIDI file of the tune, add it as well. It gives those two a much more accurate result.</p>
+<label class="drop" id="dropMus"><input type="file" id="musIn" multiple accept="audio/*,.flac,.wav,.mp3,.ogg,.m4a,.mid,.midi"><b>Choose music files</b> or drop them here</label><p class="dim" style="margin:8px 0 0">A recording and a MIDI file with the same name become one tune.</p><ul id="tunes"></ul></section>
+
+<section><h2>3. Where each tune plays</h2><p class="dim">Anything left on “Original” keeps the game's own music. Sector clear and Game over play once; only the first 6 to 10 seconds are heard.</p>
+<div class="row"><button id="allSectors" type="button">Spread my tunes over the sectors</button><button id="reset" type="button">All original</button></div><div class="slots" id="slots"></div></section>
+
+<section><h2>4. Make my copy</h2><p id="plan" class="dim"></p><button class="go" id="go" type="button" disabled>Convert</button><progress id="bar" max="1" value="0" hidden></progress>
+<div id="out" role="status" aria-live="polite" style="margin-top:14px"></div><p class="dim" style="margin:10px 0 0">Converted copies contain your music. Only share them if you have the right to share that music.</p></section>
+</main>
+<script id="core">/*CORE*/</script>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),KN=['Game Boy Advance','Game Boy Color','Game Boy'],EXT=['gba','gbc','gb'];
+const roms=[null,null,null],tunes=[],slot=Array(13).fill('');let nextId=1,busy=false,playing=null,urls=[];
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e;};
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+/** "1:23.5" or "83.5" -> seconds; blank -> 0; nonsense -> NaN */
+const secs=t=>{t=t.trim();if(!t)return 0;const m=/^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(t);return m?(+m[1]||0)*60+ +m[2]:NaN;};
+
+/* ---- worker: the conversion never blocks the page ---- */
+const src=$('core').textContent+`;let id;onmessage=e=>{const m=e.data;id=m.id;try{let r,tr=[];const say=v=>postMessage({id,progress:v});
+ if(m.op==='midi')r=MC.parseMidi(m.bytes);if(m.op==='pcm'){r=MC.toPcm(m.x,m.sr,m.spf,m.o);tr=[r.pcm.buffer];}if(m.op==='rows')r=m.midi?MC.arrange(m.midi,m.o):MC.transcribe(m.x,m.sr,m.o,say);
+ if(m.op==='gbPreview')r=MC.preview(m.s);if(m.op==='build')r=MC.build(m.rom,m.fresh);postMessage({id,r},tr);}catch(x){postMessage({id,error:x.message});}};`;
+const worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))),wait=new Map();let seq=0;
+worker.onmessage=e=>{const m=e.data,w=wait.get(m.id);if('progress'in m){w.say&&w.say(m.progress);return;}wait.delete(m.id);m.error?w.no(new Error(m.error)):w.ok(m.r);};
+const ask=(m,say)=>new Promise((ok,no)=>{const id=++seq;wait.set(id,{ok,no,say});worker.postMessage({...m,id});});
+
+/* ---- inputs ---- */
+function dropzone(z,input,take){
+  input.onchange=()=>{take([...input.files]);input.value='';};
+  z.ondragover=e=>{e.preventDefault();z.classList.add('over');};z.ondragleave=()=>z.classList.remove('over');z.ondrop=e=>{e.preventDefault();z.classList.remove('over');take([...e.dataTransfer.files]);};
+}
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+const complaints={roms:[],tunes:[]};
+dropzone($('dropRom'),$('romIn'),async fs=>{complaints.roms=[];for(const f of fs)try{const r=MC.openRom(new Uint8Array(await f.arrayBuffer()));r.name=f.name;roms[r.kind]=r;}catch(x){complaints.roms.push(f.name+': '+x.message);}draw();});
+dropzone($('dropMus'),$('musIn'),async fs=>{complaints.tunes=[];
+  for(const f of fs){const base=f.name.replace(/\.[^.]+$/,''),mid=/\.midi?$/i.test(f.name),note=el('li',{className:'item dim',textContent:'Reading '+f.name+'…'});$('tunes').append(note);
+    try{let part;
+      if(mid){const m=await ask({op:'midi',bytes:new Uint8Array(await f.arrayBuffer())});part={midi:m};}
+      else{let b;try{b=await new OfflineAudioContext(1,1,44100).decodeAudioData(await f.arrayBuffer());}catch(x){throw new Error('this browser cannot read that audio format. Try WAV or MP3.');}
+        const x=new Float32Array(b.length);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=d[i]/b.numberOfChannels;}part={x,sr:b.sampleRate,dur:b.duration};}
+      let t=tunes.find(t=>t.name===base&&(mid?!t.midi:!t.x));if(!t){t={id:'t'+nextId++,name:base,start:'',end:'',loop:''};tunes.push(t);}Object.assign(t,part);
+    }catch(x){complaints.tunes.push(f.name+': '+x.message);}draw();}});
+
+/* ---- what will happen ---- */
+const len=t=>t.x?t.dur:t.midi.end;
+function times(t){const o={start:secs(t.start),end:secs(t.end),loop:secs(t.loop)};if(Object.values(o).some(Number.isNaN))throw new Error(t.name+': write times as seconds or minutes:seconds, like 1:23.5.');
+  const end=o.end||len(t);if(o.start>=end||o.end>len(t)+1)throw new Error(t.name+': the start must come before the end, inside the tune.');if(o.loop&&(o.loop<o.start||o.loop>=end-.5))throw new Error(t.name+': the repeat point must be between the start and the end.');return o;}
+const used=()=>tunes.filter(t=>slot.includes(t.id)),span=t=>{const o=times(t);return (o.end||len(t))-o.start;};
+function plan(){const u=used();if(!roms.some(Boolean))return{no:'Add at least one game file first.'};if(!u.length)return{no:'Give at least one tune a place in the game.'};
+  let msg=[],spf=0;try{u.forEach(times);
+    if(roms[0]){const rec=u.filter(t=>t.x),only=u.filter(t=>!t.x);if(rec.length){const p=MC.pickRate(roms[0],rec.map(span),new Set(slot.map((s,i)=>rec.some(t=>t.id===s)?i:-1).filter(i=>i>=0)));if(!p.spf)return{no:`These tunes are too long for the Advance cartridge, which has room for ${mmss(p.room)} of music at the lowest quality. Set end points or use fewer tunes.`};spf=p.spf;const hz=Math.round(MC.rateHz(spf)/1000);msg.push(`Advance: ${hz} kHz sound${spf<528?`, lowered to fit (full quality has room for ${mmss(p.fullRoom)})`:', full quality'}.`);}
+      if(only.length)msg.push(`Advance keeps its original music for ${only.map(t=>t.name).join(', ')}, because a MIDI file has no recorded sound. Add a recording with the same name to change that.`);}
+    if(roms[1]||roms[2])msg.push('Game Boy and Color: '+u.map(t=>t.name+(t.midi?' from MIDI':' from the recording')).join(', ')+'.');
+  }catch(x){return{no:x.message};}return{spf,msg:msg.join(' ')};}
+function refresh(){const p=plan();$('plan').textContent=p.no||p.msg;$('go').disabled=busy||!!p.no;}
+
+/* ---- drawing ---- */
+function draw(){
+  $('roms').replaceChildren(...roms.map((r,k)=>r&&el('li',{className:'item row'},el('span',{className:'name',textContent:KN[k]}),el('span',{className:'dim',textContent:r.name}),el('button',{type:'button',textContent:'Remove',onclick(){roms[k]=null;draw();}}))).filter(Boolean),...complaints.roms.map(c=>el('li',{className:'item bad',textContent:c})));
+  $('tunes').replaceChildren(...tunes.map(t=>{
+    const f=(k,l,h)=>{const i=el('input',{type:'text',value:t[k],placeholder:h,inputMode:'decimal'});i.oninput=()=>{t[k]=i.value;refresh();};return el('label',{className:'t'},l,i);};
+    const pv=(label,run)=>{const b=el('button',{type:'button',textContent:label});b.onclick=()=>listen(b,label,run);return b;},err=el('div',{className:'bad'});t.err=err;
+    return el('li',{className:'item'},el('div',{className:'row'},el('span',{className:'name',textContent:t.name}),el('span',{className:'dim',textContent:[t.x&&'recording',t.midi&&'MIDI'].filter(Boolean).join(' + ')+', '+mmss(len(t))}),el('button',{type:'button',textContent:'Remove',onclick(){tunes.splice(tunes.indexOf(t),1);slot.forEach((s,i)=>{if(s===t.id)slot[i]='';});stop();draw();}})),
+      el('div',{className:'row',style:'margin-top:10px'},f('start','Start','0:00'),f('end','End',mmss(len(t))),f('loop','Repeat from','start'),...(t.x?[pv('Hear on Advance',()=>advance(t))]:[]),pv('Hear on Game Boy',()=>gameboy(t))),err);}),
+    ...complaints.tunes.map(c=>el('li',{className:'item bad',textContent:c})));
+  $('slots').replaceChildren(...MC.SLOTS.map((n,i)=>{const s=el('select');s.append(el('option',{value:'',textContent:'Original'}),...tunes.map(t=>el('option',{value:t.id,textContent:t.name})));s.value=slot[i];s.onchange=()=>{slot[i]=s.value;refresh();};return el('label',{},n,s);}));
+  $('allSectors').disabled=!tunes.length;refresh();
+}
+$('allSectors').onclick=()=>{for(let i=0;i<8;i++)slot[i+1]=tunes[i%tunes.length].id;draw();};$('reset').onclick=()=>{slot.fill('');draw();};
+
+/* ---- listening ---- */
+let ctx;function stop(){if(playing){const p=playing;playing=null;p.node&&p.node.stop();p.b.textContent=p.label;}}
+async function listen(b,label,run){const mine=playing&&playing.b===b;stop();if(mine)return;const p=playing={b,label};b.textContent='Converting…';const t=tunes.find(t=>b.parentNode.nextSibling===t.err);t.err.textContent='';
+  try{ctx=ctx||new AudioContext();const r=await run();if(playing!==p)return;const buf=ctx.createBuffer(1,r.x.length,r.sr);buf.copyToChannel(r.x,0);const n=p.node=ctx.createBufferSource();n.buffer=buf;n.connect(ctx.destination);n.onended=()=>{if(playing===p)stop();};n.start();b.textContent='Stop';}
+  catch(x){if(playing===p)stop();t.err.textContent=x.message;}}
+const head=t=>{const o=times(t);o.end=Math.min(o.end||len(t),o.start+45);o.loop=0;return o;};
+const advance=async t=>{const p=plan(),spf=p.spf||528,r=await ask({op:'pcm',x:t.x,sr:t.sr,spf,o:head(t)});return{x:Float32Array.from(r.pcm,v=>v/128),sr:Math.round(MC.rateHz(spf))};};
+const gameboy=async t=>ask({op:'gbPreview',s:await ask({op:'rows',midi:t.midi,x:t.midi?null:t.x,sr:t.sr,o:head(t)})});
+
+/* ---- converting ---- */
+$('go').onclick=async()=>{const p=plan();if(p.no||busy)return;stop();busy=true;refresh();const out=$('out'),bar=$('bar'),u=used();out.className='';out.textContent='Converting…';bar.hidden=false;bar.value=0;urls.forEach(URL.revokeObjectURL);urls=[];
+  const place=slot.slice(),kinds=[0,1,2].filter(k=>roms[k]),files=kinds.map(k=>roms[k]),pcm={},rows={};let done=0;const total=u.length*((kinds.includes(0)?1:0)+(kinds.some(k=>k)?1:0))+kinds.length,tick=f=>bar.value=(done+f)/total;
+  try{for(const t of u){out.textContent='Converting '+t.name+'…';
+      if(kinds.includes(0)){if(t.x)pcm[t.id]=await ask({op:'pcm',x:t.x,sr:t.sr,spf:p.spf,o:times(t)});done++;tick(0);}
+      if(kinds.some(k=>k)){rows[t.id]=await ask({op:'rows',midi:t.midi,x:t.midi?null:t.x,sr:t.sr,o:times(t)},tick);done++;tick(0);}}
+    const links=[],bad=[];
+    for(let i=0;i<kinds.length;i++){const k=kinds[i],fresh={};place.forEach((s,j)=>{const c=(k?rows:pcm)[s];if(c)fresh[j]=c;});
+      if(Object.keys(fresh).length)try{const b=await ask({op:'build',rom:files[i],fresh}),url=URL.createObjectURL(new Blob([b]));urls.push(url);links.push(el('a',{href:url,download:'redline-strike-my-music.'+EXT[k],textContent:'Save '+KN[k]+' game'}));}catch(x){bad.push(KN[k]+': '+x.message);}
+      done++;tick(0);}
+    out.replaceChildren(...(links.length?[el('p',{className:'ok',textContent:'Done. Save your copy:'}),...links]:[]),...bad.map(m=>el('p',{className:'bad',textContent:m})));
+  }catch(x){out.className='bad';out.textContent=x.message;}
+  busy=false;bar.hidden=true;refresh();};
+draw();
+</script></body></html>

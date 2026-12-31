@@ -18,6 +18,10 @@ An original into-the-screen jet shooter with a separate, purpose-built engine fo
 
 Pick the starting sector with the D-pad on the title screen. Sweep the reticle over fighters to lock up to three.
 
+## Your own music
+
+The game ships with its original soundtrack only. To play it with other music, open `build/music-converter.html` in a browser and add your own recordings or MIDI files; it writes a personal copy of any of the three games. See [converter/README.md](converter/README.md).
+
 ## Build
 
 Needs Python 3 with numpy, scipy, numba and pillow, `espeak-ng` (radio calls), `arm-none-eabi-gcc`, and [GBDK-2020 4.5.0](https://github.com/gbdk-2020/gbdk-2020/releases/tag/4.5.0).
@@ -27,7 +31,7 @@ cd strike
 make -j3 GBDK_HOME=/path/to/gbdk
 ```
 
-This writes `build/redline-strike.gba`, `.gbc` and `.gb`. A clean build takes under a minute on four cores.
+This writes `build/redline-strike.gba`, `.gbc` and `.gb`, and `build/music-converter.html`. A clean build takes under a minute on four cores.
 
 ## How each version works
 
