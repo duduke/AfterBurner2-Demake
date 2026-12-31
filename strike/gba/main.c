@@ -73,10 +73,10 @@ static u8 tex[128*128+64*64+32*32+16*16];
 EWRAM static u8 sky[2][48*256+4];
 static int F=200,H=40*4,hor=-8*16,theta,kx,ky,ikx,iky;   /* focal px, camera height*4, horizon px*16, world tilt */
 static u32 camx,camz,skyx;                                /* 24.8 world units */
-static u16*page;
+static u16*page;static int heavy;
 IWRAM static void draw_world(u8*dst){
   u32 hf=(H*F)>>2; int invf=131072/F; u32 cu=camx<<17; int full=(ikx==256)&&(iky==256);
-  int yy=-80*iky,hz=full?38*16:20*16; const u8*t0=tex;
+  int yy=-80*iky,hz=heavy?9*16:full?34*16:20*16; /* rows nearer than this are drawn at half width; heavy frames trade that for speed */ const u8*t0=tex;
   for(int y=0;y<160;y++,yy+=iky,dst+=240){
     int d=(yy>>4)-hor;
     if(d<=12){
@@ -104,8 +104,8 @@ IWRAM static void draw_world(u8*dst){
 /* ================= sprites ================= */
 static Obj oam[128];static int no;
 enum{T_PL=512,T_EN=576,T_ENS=704,T_BOOM=736,T_PROP=816,T_S1=848,T_S2=864,T_RET=880,T_LOCK=896,T_MIS=900,T_EMIS=904,T_SMK=908,T_TRC=916,T_FONT=920,
-     I_HULL=T_FONT+43-1+0};
-enum{P_PL=0,P_E0=1,P_FIRE=3,P_HUD=4,P_MIS=5,P_PR=6,P_WHITE=9};
+     I_HULL=T_FONT+43-1+0,T_SUN=968,T_RING=984,T_STREAK=988};
+enum{P_PL=0,P_E0=1,P_FIRE=3,P_HUD=4,P_MIS=5,P_PR=6,P_WHITE=9,P_SUN=10,P_MOON=11};
 #define LV 20
 static u16 levscale[LV];static s16 levinv[LV];static u8 levof[320];
 static void mati(int i,int c0,int s0,int inv){int c=(c0*inv)>>14,s=(s0*inv)>>14;oam[i*4].m=c;oam[i*4+1].m=s;oam[i*4+2].m=-s;oam[i*4+3].m=c;}
@@ -147,10 +147,12 @@ static void textc(int y,const char*s){text(120-len(s)*7/2,y,s);}
 typedef struct{s32 x,y,z,bx,by;s16 t,ang,hp,hold;u8 on,type,pat,view,lock,mis,flash,fired,boss,side;}Enemy;   /* x,y units*16, z units*16 */
 typedef struct{s32 x,y,z;s16 t;u8 on,tgt;}Shot;
 typedef struct{s16 x,y,z;u8 t,k;}Fx;
-typedef struct{s16 x,z,y;u8 k;}Prop;
+typedef struct{s16 x,z,y;u8 k,ob;}Prop;
 static Enemy en[7];static Shot pm[4],em[5];static Fx fx[26];static int fxn;static Prop pr[30];static struct{s16 x,y,dx,dy;u8 t;}tr[6];
 static int ox,oy,vx,vy,bank,pitchs,turn,roll,rolldir,spd,heat,burnlock,hull,lives,inv,ammo,score,hiscore,chain,chaint,kills,stage,wave,wt,left,shake,rx,ry,locks,warn,demo,frame,alive,bannert,flashw;
-static int rollcd;static const char*banner;static u16 keys,prev,hit;static int tapt[2];static const u8*th;static u16 propcfg[8];static int prophh[3],propinv[3];static u8 tA,tB;
+static int rollcd;static const char*banner;static u16 keys,prev,hit;
+static int shock,shocky,slalom,slalomn,obk,six,sixok,sixcool,storm;   /* set pieces: see set_pieces() */
+typedef struct{s32 x,y,z;s16 vx,vy,t,ang;u8 on,type,view;}Wreck;static Wreck wk[2];static int tapt[2];static const u8*th;static u16 propcfg[8];static int prophh[3],propinv[3];static u8 tA,tB;
 static const char*const names[8]={"OPEN WATER","DUST DEVIL","GREENLINE","NEON GRID","WHITEOUT","FIRE RIDGE","ABOVE IT ALL","BLACK GATE"};
 static const u8 types[8][2]={{0,1},{0,1},{1,0},{1,2},{2,0},{2,1},{1,2},{2,1}};
 static const u16 pts[4]={100,150,200,2500};
@@ -170,13 +172,25 @@ static void load_theme(int s){
 static void gfx_init(void){
   u8*v=(u8*)0x06010000;
 #define UP(t,a) dma3(a,v+(t)*32,a##_len/2)
-  UP(T_BOOM,a_boom);UP(T_RET,a_reticle);UP(T_LOCK,a_lock);UP(T_MIS,a_missile);UP(T_SMK,a_smoke);UP(T_FONT,a_font);
+  UP(T_BOOM,a_boom);UP(T_RET,a_reticle);UP(T_LOCK,a_lock);UP(T_MIS,a_missile);UP(T_SMK,a_smoke);UP(T_FONT,a_font);UP(T_SUN,a_glow);
   dma3(a_objpal,(void*)0x05000200,16);dma3(a_objpal+5*32,(void*)(0x05000200+32*P_FIRE),16);dma3(a_objpal+6*32,(void*)(0x05000200+32*P_HUD),16);dma3(a_objpal+7*32,(void*)(0x05000200+32*P_MIS),16);
   for(int i=1;i<16;i++)PAL[256+P_WHITE*16+i]=0x7fff;
+  {static const u16 sun[8]={0,0x0422,0x0865,0x10c9,0x1d50,0x3218,0x4b3e,0x7fff},moon[8]={0,0x0c21,0x1462,0x20c4,0x3167,0x4a4e,0x6b5a,0x7fff};   /* added to the picture, so they start faint */
+   for(int i=0;i<8;i++){PAL[256+P_SUN*16+i]=sun[i];PAL[256+P_MOON*16+i]=moon[i];}}
 }
 static int bright; /* -16 black .. 16 white */
-static void set_bright(void){R16(0x52)=0x0810;if(bright>0){R16(0x50)=0x24bf;R16(0x54)=bright;}else if(bright<0){R16(0x50)=0x24ff;R16(0x54)=-bright;}else R16(0x50)=0x2400;}
+static void set_bright(void){R16(0x52)=0x100c;if(bright>0){R16(0x50)=0x24bf;R16(0x54)=bright;}else if(bright<0){R16(0x50)=0x24ff;R16(0x54)=-bright;}else R16(0x50)=0x2400;}
 
+/* ---- per-line distortion: HBlank DMA re-seats the affine origin on every line, so blasts send a shock ring through
+ * the whole picture and hot sectors shimmer. Only runs while something is distorting. ---- */
+EWRAM static s32 ltab[2][322];static int lcur,lon,lx0,ly0;
+IWRAM static void warp(s32*t,int bx,int by,int pa,int pb,int pc,int pd,int haze,int fr){
+  int r=shock*7,amp=shock?(30-shock):0;const s16*sine=(const s16*)a_sin;
+  for(int y=0;y<160;y+=2){int d=0;
+    if(shock){int q=(y>shocky?y-shocky:shocky-y)-r;if(q>-28&&q<28)d=(sine[((q+28)*18)&1023]*amp)>>10;}      /* 1/64 px */
+    if(haze)d+=sine[((y*37)+fr*23)&1023]>>8;
+    int ex=(pa*d)>>6,ey=(pc*d)>>6;t[0]=bx+ex;t[1]=by+ey;bx+=pb;by+=pd;t[2]=bx+ex;t[3]=by+ey;bx+=pb;by+=pd;t+=4;}
+}
 /* ================= frame end: wait for VBlank, flip, push sprites ================= */
 static const u8*plframe=a_player;static int bgpa,bgpb,bgpc,bgpd,bgx,bgy;static u32 lastv;
 static void wait_flip(int world){
@@ -185,7 +199,10 @@ static void wait_flip(int world){
   T.sprites=no;if((u32)no>T.objmax)T.objmax=no;
   while(T.vbl==lastv);lastv=T.vbl;
   if(world){R16(0)=R16(0)^0x10;page=(u16*)((u32)page^0xa000);
-    R16(0x20)=bgpa;R16(0x22)=bgpb;R16(0x24)=bgpc;R16(0x26)=bgpd;R32(0x28)=bgx;R32(0x2c)=bgy;}
+    R16(0x20)=bgpa;R16(0x22)=bgpb;R16(0x24)=bgpc;R16(0x26)=bgpd;R16(0xba)=0;
+    if(lon){s32*t=ltab[lcur];R32(0x28)=t[0];R32(0x2c)=t[1];R32(0xb0)=(u32)(t+2);R32(0xb4)=0x04000028;R32(0xb8)=0xa6600002;}
+    else{R32(0x28)=bgx;R32(0x2c)=bgy;}}
+  else{R16(0xba)=0;if(lon){R32(0x28)=bgx;R32(0x2c)=bgy;}}
   for(int i=no;i<128;i++)oam[i].a0=0x200;
   dma3w(oam,(void*)0x07000000,256);
   if(world)dma3(plframe,(void*)(0x06010000+T_PL*32),1024);
@@ -228,6 +245,8 @@ static void lose(Enemy*e){if(e->lock)locks--;e->on=0;alive--;for(int i=0;i<4;i++
 static void kill(Enemy*e){
   int ty=e->boss?3:e->type?tB:tA;chain=chaint?(chain<8?chain+1:8):1;chaint=110;score+=pts[ty]*chain*(spd>14*256?2:1);kills++;T.kills++;
   addfx(e->x,e->y,e->z,1);addfx(e->x+90,e->y-60,e->z+100,1);if(e->boss){for(int i=0;i<6;i++)addfx(e->x+rnd(400)-200,e->y+rnd(200)-100,e->z-rnd(300),1);SFX(2,bigboom,230);shake=24;}else SFX(2,boom,e->z<300*16?230:170);
+  if(!e->boss)for(int i=0;i<N(wk);i++)if(!wk[i].on){wk[i]=(Wreck){e->x,e->y,e->z,(e->x>ox?14:-14)+rnd(16)-8,10,0,e->ang,1,e->type,e->view};break;}
+  if(e->boss||e->z<420*16){shock=1;shocky=80+(hor>>4)-((e->y*((F*rec[(e->z>>4)>>1])>>11))>>12);}
   lose(e);
 }
 static int difficulty(void){return stage;}
@@ -273,6 +292,8 @@ static u16 autopilot(void){
   int ax=ox*5/6,ay=(oy*5/6)+110;bx=CLAMP(bx,-420,420);by=CLAMP(by,-160,260);
   if(bz<1<<30){if(bx>ax+40)k|=K_RS;if(bx<ax-40)k|=K_LS;if(by>ay+40)k|=K_D;if(by<ay-40)k|=K_U;}
   for(int i=0;i<N(em);i++)if(em[i].on&&em[i].z<170*16&&!roll&&!rollcd&&ABS(em[i].x-ox)<220&&ABS(em[i].y-oy)<180){k&=~(K_RS|K_LS);k|=(frame&2)?(ox>0?K_LS:K_RS):0;}
+  if(six&&six>20)k=(k&~K_R)|K_L;
+  for(int i=0;i<N(pr);i++)if(pr[i].ob==1&&pr[i].z<420&&pr[i].z>60&&ABS(pr[i].x*16-ox)<20*16){k&=~(K_RS|K_LS);k|=pr[i].x*16>ox?K_LS:K_RS;break;}
   if(locks&&(frame%14)==0)k|=K_B;if((frame&1023)>620)k|=K_R;return k;
 }
 static void player(void){
@@ -324,8 +345,8 @@ static void weapons(void){
     if(m->z<14*16)m->on=0;}
   if(warn&&(frame%20)==0)SFX(0,warn,120);
 }
-static void respawn_prop(Prop*p,int z){int k=rnd(8);p->k=k<3?0:k<6?1:2;p->x=(rnd(2)?1:-1)*(rnd(560)+(p->k?34:60))+0;p->z=z;p->y=0;}
-static int tubes; /* boost streak seeds */
+static void respawn_prop(Prop*p,int z){p->ob=0;int k=rnd(8);p->k=k<3?0:k<6?1:2;p->x=(rnd(2)?1:-1)*(rnd(560)+(p->k?34:60))+0;p->z=z;p->y=0;}
+static int sunon,sunx,suny;
 
 /* ================= draw everything ================= */
 static int camroll(int withroll){int a=(bank*56)>>8;if(withroll&&roll){int r=roll*1024/36;/* ease in-out */ int q=(r*r>>10)*(3072-2*r)>>10;a+=rolldir*q;}return -a;}
@@ -340,14 +361,17 @@ static void drawplane(void){
   if(no<128){Obj*o=&oam[no++];o->a0=(y-32)&255;o->a1=((x-32)&511)|0xc000;o->a2=T_PL|0x400|P_PL<<12;}
 }
 static void render(void){
+  heavy=T.busy>198?6:heavy?heavy-1:0;
   frame++;theta=camroll(1);ct=cs(theta);st_=sn(theta);
   int ac=ABS(ct),as=ABS(st_);int W=(240*ac+160*as)>>14,Hh=(240*as+160*ac)>>14;
-  if(as<200){W=240;Hh=160;}else{W+=3;Hh+=3;}
+  if(as<200&&!shock){W=240;Hh=160;}else{W+=shock?8:3;Hh+=3;}
   ikx=W*256/240;iky=Hh*256/160;kx=65536/ikx;ky=65536/iky;
   int jx=0,jy=0;if(shake){shake--;jx=rnd(5)-2;jy=rnd(5)-2;}
   bgpa=(kx*ct)>>14;bgpb=(kx*st_)>>14;bgpc=-(ky*st_)>>14;bgpd=(ky*ct)>>14;
   if(W==240){bgpa=256;bgpb=bgpc=0;bgpd=256;}
   bgx=(120<<8)-bgpa*120-bgpb*80;bgy=(80<<8)-bgpc*120-bgpd*80;if(W!=240){bgx+=jx<<7;bgy+=jy<<7;}
+  if(shock&&++shock>29)shock=0;
+  {int haze=stage==5||stage==1;lon=shock||haze;if(lon){lcur^=1;warp(ltab[lcur],bgx,bgy,bgpa,bgpb,bgpc,bgpd,haze,frame);}}
   hor=(-10*16)+(pitchs>>1)-(oy>>2)+jy*8;H=(40*4)+(oy>>3)+(oy>>4);
   camz+=spd;camx+=(turn*(spd>>5))>>7;skyx+=0;{static int sf;sf+=turn;skyx+=sf>>9;sf&=511;}
   /* matrices: 0..19 shared scale steps, 20..26 enemies, 31 banner */
@@ -357,10 +381,15 @@ static void render(void){
   int turnx=(turn*(spd>>5))>>11; /* same lateral slide as the ground */
   static int tacc;tacc+=(turn*(spd>>5))>>7;turnx=tacc>>8;tacc&=255;
   int mvz=spd>>8;static int zacc;zacc+=spd&255;if(zacc>255){zacc-=256;mvz++;}
-  for(int i=0;i<N(pr);i++){Prop*p=&pr[i];p->z-=mvz;p->x-=turnx;if(p->z<14)respawn_prop(p,p->z+1500);if(p->x>640)p->x-=1280;if(p->x<-640)p->x+=1280;
+  for(int i=0;i<N(pr);i++){Prop*p=&pr[i];p->z-=mvz;p->x-=turnx;
+    if(p->ob){int gap=65-p->z;if(gap>=0&&p->ob==1){p->ob=2;int k=p->k,hw=((propcfg[k*2+1]>>8)*(prophh[k]>>4))/(propcfg[k*2+1]&255);hw=hw*3/5+7;int d=ABS(p->x*16-ox);
+        if(d<hw*16){if(!roll||roll>30)hurt();}else if(d<(hw+13)*16){score+=300;SFX(0,lock,220);}}
+      if(p->z<14&&slalomn>0){slalomn--;}}
+    if(p->z<14)respawn_prop(p,p->z+1500);if(p->x>640)p->x-=1280;if(p->x<-640)p->x+=1280;
     int cfg=propcfg[p->k*2],wh=propcfg[p->k*2+1];if(!cfg)continue;int hh=prophh[p->k]; /* half height, units*16 */
     if(!proj(p->x*16,-(H*4)+hh,p->z))continue;
-    int s=(sc*propinv[p->k])>>12,l=level(s),fogp=p->z>900?2:p->z>520?1:0,w=wh>>8,h=wh&255;
+    int s=(sc*propinv[p->k])>>12;if(s>512)proj(p->x*16,-(H*4)+hh*512/s,p->z);   /* sprites stop growing at 2x: keep the foot on the ground */
+    int l=level(s),fogp=p->z>900?2:p->z>520?1:0,w=wh>>8,h=wh&255;
     int a0=w>h?0x4000:w<h?0x8000:0,a1=w==h?SQ32:0xc000,t=p->k==0?T_PROP:p->k==1?T_S1:T_S2;
     put(p->z,w,h,a0,a1,t|(P_PR+fogp)<<12,l,levscale[l]>180);}
   for(int i=0;i<N(en);i++){Enemy*e=&en[i];if(!e->on||e->t<0)continue;int z=e->z>>4;if(!proj(e->x,e->y,z))continue;
@@ -375,10 +404,24 @@ static void render(void){
     if(!proj(f->x,f->y,f->z))continue;
     if(f->k){int l=level(sc*7/8+30);put(f->z,32,32,0,SQ32,(T_BOOM+(f->t/5>4?4:f->t/5)*16)|P_FIRE<<12,l,levscale[l]>180);}
     else{int l=level((sc*(4+f->t/3)>>5)+20);put(f->z+4,16,16,0x400,SQ16,(T_SMK+(f->t>9?4:0))|P_FIRE<<12,l,levscale[l]>180);}}
+  for(int i=0;i<N(wk);i++){Wreck*w=&wk[i];if(!w->on)continue;w->t++;w->vy-=2;w->x+=w->vx;w->y+=w->vy;w->z-=(spd>>5)+20;w->ang+=26+i*9;int z=w->z>>4;
+    if((w->t&3)==1)addfx(w->x,w->y+20,w->z,(w->t&15)==1);
+    if(w->y<-(H*4)||z<20||w->t>90){if(z>=20){addfx(w->x,w->y+80,w->z,1);SFX(2,boom,120);}w->on=0;continue;}
+    if(!proj(w->x,w->y,z))continue;int ty=w->type?tB:tA,s=(sc*espan[ty]/16*4)/244;mat(27+i,theta+w->ang,s<110?s*2:s);
+    if(s<110)put(z,32,16,0x4000,SQ32,(T_ENS+w->type*16+w->view*8)|(P_E0+w->type)<<12,27+i,s*2>180);else put(z,64,32,0x4000,0xc000,(T_EN+w->type*64+w->view*32)|(P_E0+w->type)<<12,27+i,s>180);}
+  /* weather, by sector: rain, snow, embers */
+  if(stage==2||stage==4||stage==5){static s16 qx[9],qy[9],qz[9];mat(29,theta+110,150);mat(30,theta-110,150);
+    for(int i=0;i<(heavy?5:9);i++){qz[i]-=mvz+(mvz>>1);qx[i]-=turnx*8;if(stage!=5)qy[i]-=stage==2?40:12;else qy[i]+=14;
+      if(qz[i]<24){qz[i]+=330;qx[i]=(rnd(200)-100)*16;qy[i]=(rnd(110)-(stage==5?70:30))*16;}
+      if(!proj(qx[i],qy[i],qz[i]))continue;
+      if(stage==2)put(qz[i],16,16,0x400,SQ16,T_STREAK|P_FIRE<<12,sx<96?29:sx>144?30:qz[i]<130?LV-1:LV-3,1);
+      else{int l=level(stage==4?sc*3/5+16:sc/3+10);put(qz[i],16,16,stage==4?0:0x400,SQ16,(stage==4?T_SMK:T_TRC)|P_FIRE<<12,l,levscale[l]>180);}}}
   /* air streaks: rushing wisps that sell the speed when the burners are lit */
   for(int i=0;i<(spd>13*256?7:3);i++){static s16 wz[7],wx[7],wy[7];wz[i]-=mvz*2;if(wz[i]<30){wz[i]+=600+rnd(80);wx[i]=(rnd(260)-130)*16;wy[i]=(rnd(120)-30)*16;}
     if(proj(wx[i],wy[i],wz[i])){int l=level(sc>>1);put(wz[i],16,16,0x400,SQ16,T_SMK|P_FIRE<<12,l,levscale[l]>180);}}
   /* HUD first in OAM so it is always on top */
+  {EWRAM static Obj hc[48];static int hn;   /* the console has no divide, so the read-outs are rebuilt every fourth frame and copied in between */
+   if((frame&3)==1||!hn){int n0=no;
   num(4,3,score,7);
   if(chain>1){text(60,3,"+");num(67,3,chain,1);}
   if(demo)textc(80,frame&32?"PRESS START":"");else{text(168,3,"HI");num(185,3,hiscore,7);}
@@ -386,22 +429,47 @@ static void render(void){
   for(int i=0;i<lives;i++)hudspr(4+i*7,140,T_FONT+44,P_HUD);
   hudspr(208,149,T_FONT+44,P_HUD);num(217,150,ammo,2);
   for(int i=0;i<8;i++)hudspr(88+i*8,151,T_FONT+(heat>i*48+20?45:46),P_HUD);
+    hn=no-n0;if(hn>48)hn=48;for(int i=0;i<hn;i++)hc[i]=oam[n0+i];}
+   else for(int i=0;i<hn&&no<128;i++,no++){oam[no].a0=hc[i].a0;oam[no].a1=hc[i].a1;oam[no].a2=hc[i].a2;}}
   if(burnlock&&(frame&16))textc(142,"REHEAT");
   if(warn&&(frame&8))textc(24,"BREAK! MISSILE");
   if(bannert&&banner){bannert--;bigc(44,banner);if(bannert>30&&wave<=0&&stage<8)textc(66,names[stage]);}
   for(int i=0;i<N(tr);i++)if(tr[i].t&&no<128){Obj*o=&oam[no++];int c=cs(camroll(0)),s=sn(camroll(0));int x=120+((c*tr[i].x-s*tr[i].y)>>14),y=80+((s*tr[i].x+c*tr[i].y)>>14);o->a0=(y-8)&255;o->a1=((x-8)&511)|SQ16;o->a2=T_TRC|P_FIRE<<12;}
   if(hull>0){int c=cs(camroll(0)),s=sn(camroll(0));int x=120+((c*rx-s*ry)>>14),y=80+((s*rx+c*ry)>>14);Obj*o=&oam[no++];o->a0=(y-16)&255;o->a1=((x-16)&511)|SQ32;o->a2=T_RET|P_HUD<<12;}
+  /* the sun (or moon) hangs in the sky strip and throws lens ghosts through the middle of the picture */
+  {static const s16 sun[8][2]={{40,74},{214,66},{0,0},{150,78},{70,58},{0,0},{128,40},{0,0}};
+   if(sun[stage][1]){int xr=(((sun[stage][0]-(int)skyx+128)&255)-128),yr=(hor>>4)-sun[stage][1];
+     if(ABS(xr)<126){rotpt(xr,yr);int px=sx-120,py=sy-80;sunx=px;suny=py;sunon=px>-128&&px<128&&py>-88&&py<88;}else sunon=0;}else sunon=0;
+   if(sunon&&no<120&&!heavy){static const s16 g[4]={-90,-50,60,-150};
+     for(int i=0;i<3;i++){Obj*o=&oam[no++];o->a0=((80+((suny*g[i])>>7)-(i==2?8:16))&255)|0x400|(i==2?0:0x300);o->a1=((120+((sunx*g[i])>>7)-(i==2?8:16))&511)|SQ16|(i==2?0:31<<9);o->a2=T_RING|(stage==3?P_MOON:P_SUN)<<12;}}}
   /* depth order: buckets hold the nearest things first; the jet sits at z=65 */
   int done=0;
   for(int b=0;b<128;b++){if(b==4){drawplane();done=1;}for(int k=bucket[b];k;k=cmd[k-1].next){if(no>=128)break;Cmd*c=&cmd[k-1];oam[no].a0=c->a0;oam[no].a1=c->a1;oam[no].a2=c->a2;no++;}}
   (void)done;
+  if(sunon&&no<128){Obj*o=&oam[no++];o->a0=((80+suny-32)&255)|0x300|0x400;o->a1=((120+sunx-32)&511)|SQ32|31<<9;o->a2=T_SUN|(stage==3?P_MOON:P_SUN)<<12;}
   if(flashw){flashw--;bright=flashw*2;}
   u32 v0=T.vbl*228+((R16(6)+68)%228);draw_world((u8*)page);T.tdraw=T.vbl*228+((R16(6)+68)%228)-v0;
 }
 
+/* ================= set pieces between waves =================
+ * LOW PASS : a run of rock, tree or tower obstacles planted in the flight path. Weave or roll through; close shaves pay.
+ * CHECK SIX: a fighter drops in behind and opens up. Brake hard or roll and it overshoots, already locked. */
+static int plant(int z,int side){Prop*b=0;for(int i=0;i<N(pr);i++)if(!pr[i].ob&&(!b||pr[i].z>b->z))b=&pr[i];if(!b)return 0;b->k=obk;b->ob=1;b->z=z;b->x=(ox>>4)*(side?0:1)+(side?(side>0?13:-13):0);return 1;}
+static void set_pieces(void){
+  if(slalom){if(--slalom%30==0&&slalom>=60){static int sd;sd=rnd(4)==0?sd:sd>0?-1:1;plant(900,rnd(3)?sd:0);}}
+  if(sixcool)sixcool--;
+  if(six){six++;
+    if((six%7)==0)for(int i=0;i<N(tr);i++)if(!tr[i].t){int x=((ox*796)>>12)+rnd(50)-25;tr[i].x=x+(x>>1);tr[i].y=84;tr[i].dx=(rx/2-tr[i].x)/8;tr[i].dy=-(84-ry)/9;tr[i].t=8;break;}
+    if((six%14)==0)SFX(1,gun,150);if((six%24)==0)SFX(0,warn,150);
+    if(roll||spd<9*256)sixok++;
+    if(sixok>14){six=0;sixcool=900;score+=1000;banner="OVERSHOOT!";bannert=70;SFX(3,whoosh,256);
+      for(int k=0;k<N(en);k++)if(!en[k].on){spawn(OVER,1+rnd(2),1);en[k].t=20;en[k].z=70*16;en[k].bx=ox;en[k].by=oy+240;en[k].fired=9;en[k].lock=1;locks++;break;}}
+    else if(six==90||six==150){hurt();if(six==150){six=0;sixcool=900;}}
+  }
+}
 /* ================= flow ================= */
 static void clear_all(void){for(int i=0;i<N(en);i++)en[i].on=0;for(int i=0;i<4;i++)pm[i].on=0;for(int i=0;i<N(em);i++)em[i].on=0;for(int i=0;i<N(fx);i++)fx[i].t=0;for(int i=0;i<N(tr);i++)tr[i].t=0;alive=locks=warn=0;}
-static void show_picture(const u8*p){R16(0xc)=2;R16(0)=0x1444;bright=-16;set_bright();dma3(p,VRAM,19200);dma3(p+38400,(void*)0x05000000,256);R16(0x20)=256;R16(0x22)=0;R16(0x24)=0;R16(0x26)=256;R32(0x28)=0;R32(0x2c)=0;}
+static void show_picture(const u8*p){R16(0xba)=0;lon=0;R16(0xc)=2;R16(0)=0x1444;bright=-16;set_bright();dma3(p,VRAM,19200);dma3(p+38400,(void*)0x05000000,256);R16(0x20)=256;R16(0x22)=0;R16(0x24)=0;R16(0x26)=256;R32(0x28)=0;R32(0x2c)=0;}
 static void world_on(void){R16(0xc)=2;R16(0)=0x1444;page=(u16*)0x0600a000;}
 static void save(void){vu16*w=(vu16*)0;(void)w;volatile u8*s=(volatile u8*)0x0e000000;s[0]='R';s[1]='S';for(int i=0;i<4;i++)s[2+i]=hiscore>>(8*i);}
 static void loadhi(void){volatile u8*s=(volatile u8*)0x0e000000;hiscore=20000;if(s[0]=='R'&&s[1]=='S'){hiscore=s[2]|s[3]<<8|s[4]<<16|s[5]<<24;if(hiscore<0||hiscore>9999999)hiscore=20000;}}
@@ -425,20 +493,26 @@ static int run_stage(void){
   music(stage==3||stage==7?M_NIGHT:stage&1?M_NIGHT:M_RED);
   wave=-1;wt=130;static char bn[]="STAGE 1";bn[6]='1'+stage;banner=bn;bannert=130;ammo=ammo<50?50:ammo;heat=384;spd=16*256;inv=60;
   for(int i=0;i<N(pr);i++)respawn_prop(&pr[i],40+i*50);
-  SFX(0,v_go,230);lastv=T.vbl;T.busymax=0;int out=0,dead=0,boss=0;
+  SFX(0,v_go,230);lastv=T.vbl;T.busymax=0;int out=0,dead=0,boss=0,lastset=-1;slalom=six=shock=0;sixcool=0;for(int i=0;i<N(wk);i++)wk[i].on=0;
+  obk=0;for(int i=1;i<3;i++)if(stage==0?i==1:(propcfg[i*2+1]&255)>=(propcfg[i*2+1]>>8)&&prophh[i]>prophh[obk])obk=i;
   for(;;){
     readkeys();if(demo){if(hit&(K_START|K_A))return -1;keys=autopilot();hit=keys&~prev;}
     else if(T.bot){prev=keys;keys=autopilot();hit=keys&~prev;if(T.bot&2)inv=9;}
     if(!demo&&(hit&K_START)){engvol=0;for(;;){no=0;bigc(60,"PAUSED");wait_flip(0);readkeys();if(hit&K_START)break;}}
     if(bright>0&&!flashw&&!out)bright--;
     if(hull>0){player();weapons();}else{keys=0;F+=(200-F)/4;if(++dead>80){engvol=0;return 0;}if(dead%12==1&&dead<60)addfx(ox+rnd(200)-100,oy+rnd(100)-50,60*16,1);}
-    enemies();
+    enemies();if(hull>0&&!out)set_pieces();
+    if((stage==2||stage==7)&&!out&&rnd(420)==0&&!bright){bright=11;SFX(2,bigboom,110);}
     /* wave director */
     if(wt>0)wt--;
     if(!out&&hull>0&&wt==0&&(alive==0||(!boss&&wave>=0&&alive<=1))){
       wave++;const u8*p=&plan[stage][wave*2];
       if(*p==255){if(alive){wave--;}else{out=1;banner="CLEAR!";bannert=170;music(M_CLEAR);SFX(0,v_clear,230);score+=1000*(stage+1)+ammo*20;}}
-      else{if(*p==BOSS){if(alive){wave--;goto nospawn;}boss=1;music(M_BOSS);SFX(0,v_boss,240);banner="ENEMY ACE";bannert=110;clear_all();}
+      else{
+        if(!boss&&wave>0&&wave!=lastset&&*p!=BOSS&&hull>0){
+          if(stage!=6&&wave%4==2){lastset=wave--;slalom=330;wt=400;banner="LOW PASS";bannert=90;SFX(0,warn,200);goto nospawn;}
+          if(wave%4==0&&!sixcool&&!six){lastset=wave;six=1;sixok=0;banner="CHECK SIX!";bannert=80;SFX(0,v_break,256);}}
+        if(*p==BOSS){if(alive){wave--;goto nospawn;}boss=1;music(M_BOSS);SFX(0,v_boss,240);banner="ENEMY ACE";bannert=110;clear_all();}
         for(int i=0;i<p[1];i++)spawn(p[0],i,p[1]);wt=boss?60:150;}
       nospawn:;
     }

@@ -66,9 +66,16 @@ static void load_enemy(uint8_t slot,uint8_t type){ /* stage load or, for the ace
   vcopy(en_bank[type],en_addr[type],0x8000+id*32u,n);
 #endif
 }
+/* a fighter drops in behind: roll within two and a half seconds and it overshoots into the gunsight */
+static void tail(void){
+  if(roll>8){six=0;say("OVERSHOOT!");add_score(10,0);SFX(SFX_ROLL);spawn(OVERT,1);return;}
+  if(!(six&15))SFX(SFX_WARN);else if(!(six&7))SFX(SFX_GUN);
+  if(six==75||six==1)hurt(); six--;
+}
 static void director(void){
   uint8_t i; const uint8_t*p;
   if(wt)wt--;
+  if(six){if(cleared|over)six=0;else tail();}
   if(cleared){cleared++;if(cleared==200)cleared=199;return;}
   if(over){over++;return;}
   if(wt||alive>1||(alive&&bossw))return;
@@ -80,6 +87,7 @@ static void director(void){
 #endif
   }
   wave++; for(i=0;i<p[1];i++)spawn(p[0],i); wt=130;
+  if((stage||wave>2)&&wave%3==2&&!bossw){six=150;say("CHECK SIX!");}
 }
 extern uint8_t t_state;
 static void pause(void){ /* START: hold everything, sound included, until START again */
@@ -98,6 +106,9 @@ void late(void){
   music_fetch();
 #endif
   director(); hud_push();
+#ifdef CGB
+  plat_light();
+#endif
   if((hit&J_START)&&!demo)pause();
 }
 void load_stage(void){
@@ -108,7 +119,7 @@ void load_stage(void){
     dl[i].k=0;
 #endif
   } for(i=0;i<3;i++)es[i].on=0; for(i=0;i<4;i++)bm[i].t=0; ps[0].on=ps[1].on=0;
-  alive=locks=warn=shake=over=cleared=bossw=roll=rollcd=flash=0; bank=vx=vy=0; plx=80;ply=88;rx=80;ry=50;hy=52;wang=0;wmir=0; wave=255;wt=100;spd=48;heat=48;burnlock=0;inv=60;plpend=0;
+  six=alive=locks=warn=shake=over=cleared=bossw=roll=rollcd=flash=0; bank=vx=vy=0; plx=80;ply=88;rx=80;ry=50;hy=52;wang=0;wmir=0; wave=255;wt=100;spd=48;heat=48;burnlock=0;inv=60;plpend=0;
   if(ammo<40)ammo=40;
   for(i=0;i<14;i++)en_id[i]=en_ids[i]; path6=path_off[6];
   plat_load();

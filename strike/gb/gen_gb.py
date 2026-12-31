@@ -88,8 +88,8 @@ def small():
         for j,(w,h,s) in enumerate(szs):
             fr=render(m,w,h,s/1.5,yaw=yaw,pitch=6 if not yaw else -3,ss=6,amb=.75); ids[f'{nme}{j}']=add(half(q(fr,P)),range((w//8+1)//2))
     n=3 if CGB else 1
-    for j in range(2 if CGB else 1): ids[f'BOOMS{j}']=add(disc(16,j+1,4,3+j) if CGB else burst(16),(0,))
-    for j in range(n): ids[f'BOOML{j}']=add(disc(32,5,6,5) if j==2 else burst(32,.72 if CGB and not j else 1),(0,1))
+    for j in range(2 if CGB else 1): ids[f'BOOMS{j}']=add(burst(16,.75 if CGB and not j else 1),(0,))
+    for j in range(n): ids[f'BOOML{j}']=add(np.minimum(burst(32),2)*(np.tile(np.array([[1,1],[0,1]]),(16,16))) if j==2 else burst(32,.72 if CGB and not j else 1),(0,1))
     Y,X=np.mgrid[:16,:16]-7.5; a=np.abs; r=np.maximum(a(X)*.9+a(Y)*.45,a(Y)); ring=(r>5.6)&(r<7.2)&(a(Y)>2.2); R=np.where(ring|((a(X)>5.6)&(a(Y)<1)),2,0); R[7:9,7:9]=3; ids['RET']=add(half(outline(R.astype(np.uint8),1)),(0,))
     L=np.zeros((16,16),np.uint8); L[2,1:6]=3; L[2:7,1]=3; L[13,1:6]=3; L[9:14,1]=3; L[3,2:6]=1; L[3:7,2]=1; L[12,2:6]=1; L[9:13,2]=1; ids['LOCK']=add(half(L),(0,))
     d=np.hypot(X[:,4:12],Y[:,4:12]); s=np.where(d<3.6,3,0)+0; s=np.where((d<3.6)&(Y[:,4:12]>.6),2,s); ids['SMK0']=add(s.astype(np.uint8),(0,))
@@ -193,13 +193,14 @@ def main():
             t,p,a=cells_pal(im); put(nme+'_T0',b''.join(t[:180])); put(nme+'_T1',b''.join(t[180:])); put(nme+'_AT',bytes(int(x) for x in a)); put(nme+'_PAL',np.array([c15(c) for q_ in p for c in q_],np.uint16).tobytes())
         with ProcessPoolExecutor(4) as ex: R=list(ex.map(Wd.build,Wd.KINDS))
         wb=[];wa=[];wn=[];mb=[];ma=[]; bp=[]
+        put('LIGHT',np.array([c15(c) for (Pw,_),k in zip(R,Wd.KINDS) for st in Wd.light(k,np.array(Pw)) for c in st.reshape(-1,3)],np.uint16).tobytes())
         for Pw,rs in R:
             hud=[(10,14,34),(196,60,50),(120,190,230),(255,255,255)]; bp+=[c15(c) for p in list(Pw)+[hud] for c in p]
             for r in rs:
-                _,idx,pal,T=r; assert max(idx)<212
+                _,idx,pal,T=r; assert max(idx)<Wd.MAXT
                 first=None
                 for t in T:
-                    b=b''.join(bits(x) for x in t); b=b+bytes(3392-len(b)); q_=put(None,b,3392 if False else 16); wb.append(q_[0]); wa.append(q_[1])
+                    b=b''.join(bits(x) for x in t); b=b+bytes(Wd.MAXT*16-len(b)); q_=put(None,b,16); wb.append(q_[0]); wa.append(q_[1])
                 wn.append(len(T[0]))
                 g=(idx.reshape(21,20).astype(int)+0x90)&255; at=pal.reshape(21,20).astype(int)
                 for mir in(0,1):

@@ -180,6 +180,7 @@ void draw(void){
   if(!over)half2(rx,ry,ID_RET,0);
   if(!over||over<3)if(!(inv&4)||bot){ r_.y=ply;r_.x=plx-16;r_.t=plbuf?24:0;r_.n=6;rowu(); r_.y=ply+16;r_.x=plx-16;rowu(); }
   if((keys&J_A)&&!over&&trt<3){static const uint8_t f[3]={20,40,54};k=f[trt];one(trx0+mul6(trx,k),try0+mul6(try_,k),ID_TRC,0);trt++;}
+  if(six)one(plx+((six&8)?14:-14),(uint8_t)(ply+44-((~six&7)<<3)),ID_TRC,0);
   if(fe){ EShot*q=es; uint8_t*s=sm[0]; for(i=3;i;i--,q++,s+=3){if(!q->on)continue; x=q->sx;y=q->sy; if(x<4||x>156)continue;
     if(q->sz==2)sym2(x,y,ID_EMIS2,0);else if(q->sz)half2(x,y,ID_EMIS1,0);else one(x,y,ID_EMIS0,0);
     k=q->t; if(k>6)one(s[0],s[1],ID_SMK0,0); if(!(k&3)){s[0]=x;s[1]=y;} } }
