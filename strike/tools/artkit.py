@@ -256,3 +256,18 @@ def title(w,h,hor=.66,logo=1.0,jet=None,hud=False):
         d=(y-hy+1)/(h-hy); c=np.array(lerp((150,40,86),(16,12,48),d**.6)); im[y]=c
         g=np.random.RandomState(y).rand(w); wd=sr*(.55+.5*d); hit=(np.abs(np.arange(w)-sx)<wd)&(pnoise(w,1,max(4,int(40/(1+3*d))),1,y)[0]>.56); im[y][hit]=lerp((255,196,110),(236,90,90),d)
     return im
+
+def deckpic(w,h):
+    """after the landing: the jet parked on the flight deck at dusk"""
+    im=title(w,h,.42); k=w/240.
+    m=Mesh(); m.quad((-60,0,-30),(60,0,-30),(60,0,140),(-60,0,140),(54,50,76))
+    for x in(-9,8.4): m.quad((x,.05,-30),(x+.7,.05,-30),(x+.7,.05,140),(x,.05,140),(226,214,214))
+    for z in range(-30,140,12): m.quad((-.4,.05,z),(.4,.05,z),(.4,.05,z+6),(-.4,.05,z+6),(250,190,80))
+    for z in(6,14,22): m.quad((-26,.06,z),(26,.06,z),(26,.06,z+.5),(-26,.06,z+.5),(26,24,40))
+    f,a=render(m,w,h,5.2*k,cam_pitch=-9,cy=26*k,persp=46,ss=3,amb=.8); paste(im,a,f,0,0)
+    i=Mesh(); i.box(21,31,0,15,16,38,(74,68,96)); i.box(22,30,15,21,18,32,(92,82,108)); i.box(21.9,30.1,17,19,17.9,18,(255,214,130),1); i.box(25,26,21,36,24,25,(60,54,80)); i.box(22.5,28.5,29,30.5,23.6,24,(112,98,120))
+    for y in(3,7,11): 
+        for x in(22.5,25,27.5): i.box(x,x+.9,y,y+.9,15.9,16,(255,214,130),1)
+    f,a=render(i,w,h,5.2*k,cam_pitch=-9,cy=26*k,persp=46,ss=3,amb=.5); paste(im,a,f,0,0)
+    f,a=render(M.f14(20,0.),w,h,7.4*k,yaw=208,pitch=-7,ss=4,cy=22*k,cx=-14*k,persp=60,amb=.85); f=np.clip(f*1.35+18,0,255)
+    sh=np.roll(a,int(9*k),0); im*=1-.45*(sh*(np.arange(h)[:,None]>h*.5))[...,None]; paste(im,a,f,0,0); return im

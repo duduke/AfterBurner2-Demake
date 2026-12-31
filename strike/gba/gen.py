@@ -30,6 +30,27 @@ def enemy(fn,span):
     for yaw,pt in((0,10),(180,-9)):
         for sc in(1,.5): F.append(render(m,int(64*sc),int(32*sc),s*sc,yaw=yaw,pitch=pt,ss=6,cy=2*sc,amb=.5))
     P=fit(F[::2]); w('en_'+fn.__name__,b''.join(tiles4(q(f,P)) for f in F)); return P
+BL=(-.12,.85,-.5)      # light for sprites stored as a mirrored half
+def halfof(f,W=128,H=64): return f[0][:,:W//2],f[1][:,:W//2]
+def big(fn,span,pitch=19):
+    """boss or tanker from behind: left half of a 128x64 picture"""
+    f=halfof(render(fn(1),128,64,122/span,pitch=pitch,ss=6,cy=2,amb=.5,persp=200,light=BL)); P=fit([f]); w('big_'+fn.__name__,tiles4(q(f,P))); return P
+def drog(P):
+    f=render(M.drogue(),32,32,13,ss=6,amb=.6); return tiles4(q(f,P))
+def wreckpile(k):
+    m=Mesh(); r=np.random.RandomState(k); c=((58,50,48),(84,72,66),(40,36,38),(120,70,44))
+    for i in range(13): x,z,h_=r.uniform(-3,3),r.uniform(-1.5,1.5),r.uniform(.6,2.6); m.box(x-.7,x+.7,0,h_*(1.2-abs(x)/4),z-.5,z+.5,c[i%4])
+    for i in range(5): x=r.uniform(-2.4,2.4); m.box(x-.3,x+.3,.2,r.uniform(1,2.4),-1.9,-1.7,(255,150,50) if i%2 else (255,220,110),1)
+    return m
+GND=dict(desert=(M.tank,M.sam,M.radar,M.fuel),ice=(M.radar,M.fuel,M.sam,M.tank),base=(M.flak,M.silo,M.fuel,M.sam))
+def ground_set(k):
+    fr=[]
+    for m in [f() for f in GND[k]]+[wreckpile(5)]:
+        V=np.array(m.v); s=min(29/V[:,1].max(),29/(2*np.abs(V[:,0]).max())); fr.append(render(m,32,32,s,cam_pitch=-10,cy=14.5,ss=6,amb=.55,light=(-.3,.8,-.6)))
+    P=fit(fr); w('gnd_'+k,b''.join(tiles4(q(f,P)) for f in fr)); return P
+def deck():
+    fr=render(M.carrier(),128,128,4.7,cam_pitch=-13,persp=110,cy=27,ss=5,amb=.6); P=fit([fr],15)[:15]; ix=q(fr,P,False)
+    w('carrier',b''.join(tiles4(ix[y:y+64,x:x+64]) for y in(0,64) for x in(0,64))); return P
 def shape(txt,m):
     r=[l for l in txt.strip('\n').split('\n')]; n=max(len(l) for l in r); return np.array([[m.get(c,0) for c in l.ljust(n)] for l in r],np.uint8)
 def center(a,h,w_):
@@ -146,9 +167,13 @@ def logo(im,cx,y,s=1.):
 def titles():
     im=title(240,160,.72); f,a=render(M.f14(24,1.),240,160,8.6,yaw=-18,pitch=20,roll=-24,ss=4,cy=26,persp=40,amb=.38); paste(im,a,f,0,0); logo(im,120,4); picture(im,240,'title')
     im=title(240,160,.62); f,a=render(M.f14(24,0.),240,160,5.4,yaw=205,pitch=-4,roll=14,ss=4,cy=6,cx=-30,persp=40); paste(im,a,f,0,0); f,a=render(M.f14(24,0.),240,160,2.6,yaw=205,pitch=-4,roll=14,ss=4,cy=-26,cx=60,persp=60); paste(im,a,f,0,0); picture(im,240,'ending')
+    picture(deckpic(240,160),240,'deck')
 if __name__=='__main__':
-    P=[player()]; P+=[enemy(f,s) for f,s in((M.mig21,7.6),(M.mig29,11.6),(M.su27,14.2),(M.su47,16.2))]; ms=misc()
-    w('objpal',np.concatenate([pal(p) for p in P]+[pal(ms['fire']),pal(ms['hud']),pal(ms['missile'])]))
+    FT=((M.mig21,7.6),(M.mig29,11.6),(M.su27,14.2),(M.su47,16.2),(M.mig23,14.2),(M.mig31,14.2),(M.su25,15.2),(M.su57,14.4),(M.an26,29.6),(M.tu22m,33))
+    P=[player()]; P+=[enemy(f,s) for f,s in FT]; ms=misc()
+    B=[big(f,s,a) for f,s,a in((M.lun,42,19),(M.il76,51,8),(M.tu95,51,17),(M.tu160,51,19))]; tk=big(M.kc135,41,15)[:12]+[(255,150,60),(250,120,40),(250,250,250)]; f=halfof(render(M.kc135(1),128,64,122/41,pitch=15,ss=6,cy=2,amb=.5,persp=200,light=BL)); w('big_kc135',tiles4(q(f,tk))+drog(tk)+tiles4(np.pad(np.array([[0,1,1,0],[1,3,3,1],[1,3,3,1],[0,1,1,0]],np.uint8),2)))
+    G=[ground_set(k) for k in GND]; dk=deck()
+    w('objpal',np.concatenate([pal(P[0]),pal(ms['fire']),pal(ms['hud']),pal(ms['missile'])]+[pal(p) for p in P[1:]+B+[tk]+G+[dk]]))
     with ProcessPoolExecutor(4) as ex: T=list(ex.map(theme,THEMES))
     for t in T: assert len(t)==len(T[0])
     print('theme bytes',len(T[0])); w('themes',b''.join(T)); titles()

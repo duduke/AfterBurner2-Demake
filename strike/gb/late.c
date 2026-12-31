@@ -2,21 +2,24 @@
 #pragma bank 1
 #include "game.h"
 uint8_t hud[40],hudshown[40],hudrows; uint8_t en_id[14];
-static uint8_t hudi; static uint8_t sector,dstage; static uint8_t bossw; extern uint16_t path6;
-enum{HEAD,OVERT,CROSS,SPLIT,HELIX,DIVE,BOSS};
-static const uint8_t types[8][2]={{0,1},{0,1},{1,0},{1,2},{2,0},{2,1},{1,2},{2,1}};
-static const uint8_t plan[8][24]={
- {HEAD,3,OVERT,2,SPLIT,4,CROSS,3,OVERT,3,HEAD,4,DIVE,3,SPLIT,4,OVERT,4,255},
- {OVERT,3,CROSS,4,HEAD,4,DIVE,3,HELIX,4,SPLIT,4,CROSS,4,OVERT,4,HEAD,5,255},
- {SPLIT,4,HELIX,4,OVERT,4,CROSS,4,HEAD,5,DIVE,4,SPLIT,5,OVERT,4,HELIX,4,255},
- {HEAD,5,OVERT,4,CROSS,5,HELIX,4,DIVE,4,SPLIT,5,OVERT,5,BOSS,1,255},
- {DIVE,4,OVERT,5,HEAD,5,CROSS,5,HELIX,5,SPLIT,5,DIVE,5,OVERT,5,HEAD,5,HELIX,5,255},
- {HELIX,5,CROSS,5,OVERT,5,DIVE,5,HEAD,5,SPLIT,5,OVERT,5,CROSS,5,DIVE,5,HELIX,5,255},
- {OVERT,5,HEAD,5,DIVE,5,HELIX,5,CROSS,5,SPLIT,5,OVERT,5,HEAD,5,HELIX,5,SPLIT,5,255},
- {SPLIT,5,OVERT,5,HELIX,5,DIVE,5,CROSS,5,OVERT,5,HEAD,5,HELIX,5,BOSS,2,255}};
+static uint8_t hudi; static uint8_t sector,dstage; static uint8_t bossw; extern const uint8_t*path6;
+enum{HEAD,OVERT,CROSS,SPLIT,HELIX,DIVE,BOSS,HVY,GROUND,HEAVY};
+enum{MIG21,MIG29,SU27,SU47,MIG23,MIG31,SU25,SU57,AN26,TU22,LUN,IL76,TU95,TU160,KC135,GDESERT,GICE,GBASE,CARR};
+static const uint8_t hpk[10]={2,3,4,6,3,5,5,6,9,10};
+/* per sector: pattern, count, type. GROUND: that many targets go by; HEAVY: a large aircraft, shot down part by part */
+static const uint8_t plan[8][36]={
+ {HEAD,3,MIG21,OVERT,2,MIG23,SPLIT,4,MIG21,CROSS,3,MIG23,OVERT,3,MIG21,HEAD,4,MIG23,DIVE,3,MIG21,HEAVY,1,LUN,255},
+ {OVERT,3,SU25,GROUND,14,GDESERT,SPLIT,4,SU25,CROSS,4,MIG23,GROUND,18,GDESERT,HEAD,5,SU25,HELIX,4,MIG23,HEAVY,1,IL76,255},
+ {SPLIT,4,MIG29,HELIX,4,MIG23,HVY,2,AN26,OVERT,4,MIG29,HEAD,5,MIG23,HVY,2,AN26,DIVE,4,MIG29,SPLIT,5,MIG23,HELIX,4,MIG29,255},
+ {HEAD,5,MIG29,OVERT,4,SU27,CROSS,5,MIG29,HELIX,4,SU27,DIVE,4,MIG29,SPLIT,5,SU27,OVERT,5,MIG29,BOSS,1,SU47,255},
+ {DIVE,4,MIG31,GROUND,18,GICE,OVERT,5,MIG31,HEAD,5,SU25,GROUND,22,GICE,HELIX,5,MIG31,HVY,2,TU22,SPLIT,5,MIG31,HVY,3,TU22,255},
+ {HELIX,5,SU27,CROSS,5,MIG31,OVERT,5,SU27,DIVE,5,MIG31,HEAD,5,SU27,SPLIT,5,MIG31,OVERT,5,SU27,HELIX,5,MIG31,HEAVY,1,TU95,255},
+ {OVERT,5,SU57,HEAD,5,SU27,HVY,3,TU22,DIVE,5,SU57,HELIX,5,SU27,CROSS,4,TU22,SPLIT,5,SU57,OVERT,5,SU27,HELIX,5,SU57,255},
+ {SPLIT,5,SU57,GROUND,22,GBASE,OVERT,5,SU57,HELIX,5,SU27,GROUND,26,GBASE,CROSS,5,SU57,HEAD,5,SU27,HEAVY,1,TU160,BOSS,2,SU47,255}};
+static uint8_t curk,gleft,gi;
 static const char*const names[8]={"OPEN WATER","DUST DEVIL","GREENLINE","NEON GRID","WHITEOUT","FIRE RIDGE","ABOVE IT ALL","BLACK GATE"};
 static uint8_t gl(char c){if(c>='0'&&c<='9')return c-'0';if(c>='A'&&c<='Z')return c-'A'+10;if(c=='!')return 36;if(c=='.')return 37;return 38;}
-static void puts_at(uint8_t p,const char*s){while(*s)hud[p++]=gl(*s++);}
+void puts_at(uint8_t p,const char*s){while(*s)hud[p++]=gl(*s++);}
 void say(const char*s){uint8_t n=0,i;for(i=20;i<40;i++)hud[i]=38;while(s[n])n++;puts_at(20+((20-n)>>1),s);mesgt=100;hudrows=2;}
 void hud_reset(void){uint8_t i;for(i=0;i<40;i++){hud[i]=38;hudshown[i]=255;}hudrows=1;mesgt=0;}
 #ifdef CGB
@@ -27,21 +30,18 @@ static void hud_push(void){ /* at most two changed cells per frame, waiting for 
 extern uint8_t hqn,hq[8]; /* the floor interrupt owns every HBlank, so changed cells are queued for plat_vbl */
 static void hud_push(void){
   uint8_t g,n=0; uint8_t*q=hq; if(hqn)return;
-  for(g=hudrows==2?12:5;g&&n<3;g--){ if(++hudi>=40)hudi=0; if(hud[hudi]!=hudshown[hudi]){hudshown[hudi]=hud[hudi]; *q++=hudi<20?hudi:hudi+12; *q++=HUDBASE+hud[hudi]; n++;} }
+  for(g=gmode==1?6:hudrows==2?12:5;g&&n<3;g--){ if(++hudi>=40)hudi=0; if(hud[hudi]!=hudshown[hudi]){hudshown[hudi]=hud[hudi]; *q++=hudi<20?hudi:hudi+12; *q++=HUDBASE+hud[hudi]; n++;} }
   hqn=n;
 }
 #endif
-static void spawn(uint8_t pat,uint8_t i){
+void spawn(uint8_t pat,uint8_t i,uint8_t kind,uint8_t slot){
   uint8_t k; Enemy*e=en; for(k=0;k<NE;k++,e++)if(!e->on)break; if(k==NE)return;
   memset(e,0,sizeof(Enemy)); e->on=1;alive++;
 #ifndef CGB
   e->lk=255;dl[k].k=0;
 #endif
  e->pat=pat;e->mir=i&1;
-  e->type=wave&1; e->boss=0; e->hp=2+(e->type?typB:typA);
-#ifndef CGB
-  e->type=0;
-#endif
+  e->type=slot; e->kind=kind; if(kind<10)e->hp=hpk[kind]; if(kind==AN26)e->fired=9;
   k=(i+1)>>1; e->px=-128;
   switch(pat){
     case HEAD:e->t=-(int16_t)(i*24);e->ox=(DIV_REG&31)-16;e->oy=(DIV_REG>>5)-4;break;
@@ -50,12 +50,44 @@ static void spawn(uint8_t pat,uint8_t i){
     case SPLIT:e->t=-(int16_t)(k*10);e->ox=(i&1)?-(k*9):k*9;e->oy=-(k*4);if(!i)e->ox=0;break;
     case HELIX:e->t=-(int16_t)(i*24);e->mir=0;break;
     case DIVE:e->t=-(int16_t)(i*22);e->ox=(i&1)?-k*5:k*8;break;
-    case BOSS:e->boss=1;e->type=1;e->hp=24+stage*2;e->t=i?-90:0;e->mir=i;break;
+    case HVY:e->t=-(int16_t)(i*40);e->ox=k*12;e->oy=-(k*5);break;
+    case BOSS:e->boss=1;e->hp=24+stage*2;e->t=i?-90:0;e->mir=i;break;
   }
   if((int16_t)e->t<0)e->t|=0x8000; else e->t=0;
-  e->path=pathbuf+path_off[pat];
+  e->path=PATHP(pat);
 }
-static void load_enemy(uint8_t slot,uint8_t type){ /* stage load or, for the ace, one blanked frame */
+/* ground targets come up one at a time in shifting lanes; on the original Game Boy every third one is an aircraft head on */
+static void ground_next(void){
+  static const int8_t lane[8]={-30,34,-78,8,82,-48,56,-12}; Enemy*e=en; uint8_t k,s=0,v=gi%3==2;
+#ifdef CGB
+  s=st[1]==curk;
+#endif
+  for(k=0;k<NE;k++,e++)if(!e->on)break; if(k==NE)return;
+  gi++;gleft--;
+#ifndef CGB
+  if(v){spawn(HEAD,0,SU25,s);return;}
+#endif
+  spawn(GROUND,0,curk,s); e->gnd=v?9:1; e->hp=2; e->t=30; e->ln=lane[gi&7]+(int8_t)(rnd()&15);
+}
+/* find a sprite slot holding this type, or have one changed; 255 = not yet */
+static uint8_t slot_for(uint8_t kind){
+  uint8_t i,k,u; Enemy*e;
+  if(obq==1)return 255;
+  if(obq==2){ st[obslot]=obkind; obq=0;
+#ifdef CGB
+    while(STAT_REG&2); set_sprite_palette(3+obslot,1,en_pal+obkind*4);
+#endif
+  }
+#ifdef CGB
+  if(st[0]==kind)return 0; if(st[1]==kind)return 1;
+  for(i=kind>=LUN&&kind<=TU160?0:1;i!=255;i--){ u=0; for(e=en,k=0;k<NE;k++,e++)if(e->on&&e->type==i)u=1; if(!u)break; }
+  if(i==255)return 255;
+#else
+  if(st[0]==kind)return 0; if(alive)return 255; i=0;
+#endif
+  obslot=i;obkind=kind;st[i]=255;obq=1; return 255;
+}
+void load_enemy(uint8_t slot,uint8_t type){ /* with the display off */
   uint16_t n=EN_OBJS*32u; uint8_t id=ID_EN+slot*EN_OBJS;
 #ifdef CGB
   uint16_t first=id<64?(64-id)*32u:0; if(first>n)first=n;
@@ -63,12 +95,12 @@ static void load_enemy(uint8_t slot,uint8_t type){ /* stage load or, for the ace
   VBK_REG=1; if(n>first)vcopy(en_bank[type],en_addr[type]+first,0x8000+(id<64?0:id-64)*32u,n-first);
   VBK_REG=0; set_sprite_palette(3+slot,1,en_pal+type*4);
 #else
-  vcopy(en_bank[type],en_addr[type],0x8000+id*32u,n);
+  if(type==CARR)n=CARRIER_OBJS*32u; vcopy(en_bank[type],en_addr[type],0x8000+id*32u,n);
 #endif
 }
 /* a fighter drops in behind: roll within two and a half seconds and it overshoots into the gunsight */
 static void tail(void){
-  if(roll>8){six=0;say("OVERSHOOT!");add_score(10,0);SFX(SFX_ROLL);spawn(OVERT,1);return;}
+  if(roll>8){six=0;say("OVERSHOOT!");add_score(10,0);SFX(SFX_ROLL);spawn(OVERT,1,curk,st[0]==curk?0:1);return;}
   if(!(six&15))SFX(SFX_WARN);else if(!(six&7))SFX(SFX_GUN);
   if(six==75||six==1)hurt(); six--;
 }
@@ -78,16 +110,21 @@ static void director(void){
   if(six){if(cleared|over)six=0;else tail();}
   if(cleared){cleared++;if(cleared==200)cleared=199;return;}
   if(over){over++;return;}
+  if(gmode){mission_tick();return;}
+  if(gleft|gi){ /* strike run */
+    if(gleft){if(!wt){ground_next();wt=16;}return;}
+    if(alive)return; cruise=32; { static char b[]="TARGETS 00"; uint8_t t=0,n=ghit; while(n>9){n-=10;t++;} b[8]='0'+t;b[9]='0'+n; say(b); } add_score(ghit*2,0); if(ghit+(ghit>>1)>=gi)add_score(25,0); gi=0; wt=70; }
   if(wt||alive>1||(alive&&bossw))return;
-  p=&plan[stage][(uint8_t)(wave+1)<<1];
+  i=wave+1; p=&plan[stage][(uint8_t)(i+i+i)];
   if(*p==255){if(alive)return;cleared=1;music_play(MUS_CLEAR);say("SECTOR CLEAR");add_score(10*(stage+1),0);return;}
-  if(*p==BOSS){if(alive)return;bossw=1;music_play(MUS_ACE);say("ENEMY ACE");
-#ifndef CGB
-    plat_blank(1); load_enemy(0,3); plat_blank(0);
-#endif
-  }
-  wave++; for(i=0;i<p[1];i++)spawn(p[0],i); wt=130;
-  if((stage||wave>2)&&wave%3==2&&!bossw){six=150;say("CHECK SIX!");}
+  if(*p>=BOSS&&*p!=HVY&&alive)return;
+  if((i=slot_for(p[2]))==255)return;
+  curk=p[2]; wave++;
+  if(*p==GROUND){gleft=p[1];gi=ghit=0;cruise=24;wt=40;say("GROUND TARGETS");return;}
+  if(*p==HEAVY){bossw=1;music_play(MUS_ACE);boss_start(curk);return;}
+  if(*p==BOSS){if(!bossw)music_play(MUS_ACE);bossw=1;say("ENEMY ACE");}
+  { uint8_t s=i; for(i=0;i<p[1];i++)spawn(p[0],i,curk,s); } wt=*p==HVY?200:130;
+  if((stage||wave>2)&&wave%3==2&&!bossw&&*p!=HVY){six=150;say("CHECK SIX!");}
 }
 extern uint8_t t_state;
 static void pause(void){ /* START: hold everything, sound included, until START again */
@@ -105,6 +142,7 @@ void late(void){
 #ifdef CGB
   music_fetch();
 #endif
+  if(gmode)mission_draw();
   director(); hud_push();
 #ifdef CGB
   plat_light();
@@ -113,7 +151,7 @@ void late(void){
 }
 void load_stage(void){
   uint8_t i;
-  typA=types[stage][0];typB=types[stage][1]; if(stage==3||stage==7)typB=3;
+  st[0]=plan[stage][2];st[1]=plan[stage][5];obq=0;gleft=gi=0;cruise=32; if(gmode<2)gmode=0;else st[0]=gmode==2?KC135:CARR;
   for(i=0;i<NE;i++){en[i].on=0;
 #ifndef CGB
     dl[i].k=0;
@@ -121,20 +159,16 @@ void load_stage(void){
   } for(i=0;i<3;i++)es[i].on=0; for(i=0;i<4;i++)bm[i].t=0; ps[0].on=ps[1].on=0;
   six=alive=locks=warn=shake=over=cleared=bossw=roll=rollcd=flash=0; bank=vx=vy=0; plx=80;ply=88;rx=80;ry=50;hy=52;wang=0;wmir=0; wave=255;wt=100;spd=48;heat=48;burnlock=0;inv=60;plpend=0;
   if(ammo<40)ammo=40;
-  for(i=0;i<14;i++)en_id[i]=en_ids[i]; path6=path_off[6];
+  for(i=0;i<14;i++)en_id[i]=en_ids[i]; path6=PATHP(BOSS);
   plat_load();
 #ifdef CGB
-  vcopy(PATHS_B,PATHS_A,(uint16_t)pathbuf,PATH_BYTES);
-#endif
-#ifdef CGB
-  load_enemy(0,typA);load_enemy(1,typB); VBK_REG=1;vcopy(SMALL_B,SMALL_A,0x8000+(ID_SMALL-64)*32u,SMALL_N);VBK_REG=0;
+  load_enemy(0,st[0]);load_enemy(1,st[1]); VBK_REG=1;vcopy(SMALL_B,SMALL_A,0x8000+(ID_SMALL-64)*32u,SMALL_N);VBK_REG=0;
 #else
-  load_enemy(0,typA); vcopy(SMALL_B,SMALL_A,0x8000+ID_SMALL*32u,SMALL_N);
+  vcopy(SMALL_B,SMALL_A,0x8000+ID_SMALL*32u,SMALL_N); load_enemy(0,st[0]);
 #endif
-#ifndef CGB
-#endif
+  if(bot>>2)wave=(bot>>2)-2;
   hud_reset(); music_play(MUS_SECTOR+stage);
-  { static char b[20]; static const char h[]="SECTOR 1 X3"; for(i=0;i<12;i++)b[i]=h[i]; b[7]='1'+stage;b[10]='1'+lives; say(retry?b:names[stage]); if(!retry)mesgt=130; retry=1; }
+  { static char b[20]; static const char h[]="SECTOR 1 X3"; for(i=0;i<12;i++)b[i]=h[i]; b[7]='1'+stage;b[10]='1'+lives; say(gmode==2?"TANKER AHEAD":gmode?"CALL THE BALL":retry?b:names[stage]); if(!retry)mesgt=130; retry=1; }
   t_frames=0; t_worst=0; plat_world_on(); GO1();
 }
 /* ---- text made of 8x8 objects, used over full-screen pictures ---- */
@@ -168,5 +202,11 @@ void game_over(void){
 void ending(void){
   uint16_t t; hiscore(); plat_picture(1); music_play(MUS_ENDING); for(t=0;t<9;t++){plat_fade(t);tick();}
   for(t=0;t<1400;t++){tick();otext(36,10,"SKIES CLEAR");otext(44,24,"HEAD HOME");onum(52,120,score);oend();if(t>120&&(hit&J_START))break;}
+  for(t=8;t!=0xffff;t--){plat_fade(t);tick();}
+}
+/* after a trap: the jet on the flight deck */
+void deck_screen(const char*s){
+  uint16_t t; uint8_t n=0; while(s[n])n++; n=80-(n<<2); plat_picture(2); for(t=0;t<9;t++){plat_fade(t);tick();}
+  for(t=0;t<260;t++){tick();otext(n,8,s);onum(52,130,score);oend();if(t>40&&(hit&(J_START|J_A)))break;}
   for(t=8;t!=0xffff;t--){plat_fade(t);tick();}
 }

@@ -286,6 +286,7 @@ FN void lineup(void){
   if(!vgo){
     if(jleft){ k=jleft>8?8:jleft; vn=k; vb=jbank; vs=jsrc; vd=jdst; jsrc+=k<<4; jdst+=k<<4; jleft-=k; vgo=1; }
     else if(job==1){plbuf^=1;job=0;}
+    else if(job==5){job=0;obq=2;}
     else if(job==2){job=3;jleft3=3;}
     else if(job==3){ uint8_t b=(stw&1)^1; if(!jleft3){job=0;stw^=1;} else { k=(3-jleft3)<<1; vb=jbank; vs=st_a[mapst[b]]+NSTRIP*16+(b?120:0)+k*20; vd=0x9800+(uint16_t)(SKYROW(b)+5+k)*32u; jleft3--; vgo=2; } }
   }
@@ -297,7 +298,7 @@ void plat_vbl(void){
   tvb=LY_REG;
   music_fetch();
   /* slide the floor sideways: both halves of the table, only when it moved */
-  k=(latacc>>3)&31; if(k!=latshown){ latshown=k; ss=(uint16_t)(scxT+k*88u); slide(); }
+  k=(latacc>>3)&31; if(k!=latshown){ latshown=k; ss=SCXT_A+k*88u; SWITCH_ROM(SCXT_B); slide(); GO1(); }
   pr[0]=0;
   /* publish the finished set of parameters in one go */
   pr[1]=(uint8_t)((SKYROW(stw&1)+9)*8-hy); pr[3]=(uint8_t)-hy; pr[5]=((hudrows==2?127:135)-hy-15); pr[6]=hy+15; pr[2]=hudrows==2?128:136; pr[7]=flash?0x1B:0xE4; pr[0]=1;
@@ -307,6 +308,7 @@ void plat_plan(void){
   static uint8_t turn; uint8_t w,k;
   latacc+=(uint8_t)((bank>>2)+(vx>>4));
   if(job||rst||rlc||roll)return;
+  if(obq==1){ jbank=en_bank[obkind];jsrc=en_addr[obkind];jdst=0x8000+ID_EN*16u*2;jleft=EN_OBJS*2;job=5;lineup();return; }   /* a new aircraft type: six VBlanks */
   w=wang>3?2:wang>1?1:0; if(w&&wmir)w+=3;
   k=plf!=plshown;                         /* the jet and the horizon take turns; in a roll the jet comes first */
   if(mapst[stw&1]!=w&&!(k&&(roll||turn))){ uint8_t b=(stw&1)^1; turn=1; mapst[b]=w; jbank=st_b[w]; jsrc=st_a[w]; jdst=b?0x8000+T_STB*16u:0x8000+T_STA*16u; jleft=NSTRIP; job=2; }
@@ -314,4 +316,4 @@ void plat_plan(void){
   else return;
   lineup();
 }
-void plat_world_on(void){world=1;pr[0]=0;half_=0;scy_=72-hy;bgp0=0xE4;LYC_REG=hy+15;isr_ram[6]=(uint8_t)-hy;isr_ram[15]=0xD0;rowsn=135-hy-15;BGP_REG=0xE4;OBP0_REG=0x1C;OBP1_REG=0x1C;WX_REG=7;LCDC_REG=0xE7&~0x10;}
+void plat_world_on(void){world=1;pr[0]=0;half_=0;scy_=72-hy;bgp0=0xE4;LYC_REG=hy+15;isr_ram[6]=(uint8_t)-hy;isr_ram[15]=0xD0;rowsn=135-hy-15;BGP_REG=0xE4;OBP0_REG=0x1C;OBP1_REG=0x04;WX_REG=7;LCDC_REG=0xE7&~0x10;}

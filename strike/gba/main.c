@@ -10,6 +10,8 @@
 #include "gba.h"
 #include "assets.h"
 #define ABS(x) ((x)<0?-(x):(x))
+#define MAX(a,b) ((a)>(b)?(a):(b))
+#define MIN(a,b) ((a)<(b)?(a):(b))
 #define CLAMP(x,a,b) ((x)<(a)?(a):(x)>(b)?(b):(x))
 #define N(a) (int)(sizeof(a)/sizeof(*a))
 typedef struct{u16 a0,a1,a2;s16 m;}Obj;
@@ -149,20 +151,25 @@ static void bigc(int y,const char*s){big(120-len(s)*7,y,s);}
 static void textc(int y,const char*s){text(120-len(s)*7/2,y,s);}
 
 /* ================= game state ================= */
-typedef struct{s32 x,y,z,bx,by;s16 t,ang,hp,hold;u8 on,type,pat,view,lock,mis,flash,fired,boss,side;}Enemy;   /* x,y units*16, z units*16 */
-typedef struct{s32 x,y,z;s16 t;u8 on,tgt;}Shot;
+/* x,y,z units*16. gnd: 1 ground target, 2 its wreck. boss: 1 ace, 2 large aircraft (shot down part by part), 3 tanker. part: 1+index of the aircraft this
+ * engine or launcher belongs to; parts are the things that can be locked and hit, the aircraft itself cannot */
+typedef struct{s32 x,y,z,bx,by;s16 t,ang,hp,hold;u8 on,type,pat,view,lock,mis,flash,fired,boss,side,gnd,kind,part;}Enemy;
+typedef struct{s32 x,y,z;s16 t;u8 on,tgt;s16 vx,vy;}Shot;   /* incoming with tgt 1 = unguided gunfire */
 typedef struct{s16 x,y,z;u8 t,k;}Fx;
 typedef struct{s16 x,z,y;u8 k,ob;}Prop;
-static Enemy en[7];static Shot pm[4],em[5];static Fx fx[26];static int fxn;static Prop pr[30];static struct{s16 x,y,dx,dy;u8 t;}tr[6];
+static Enemy en[11];static Shot pm[4],em[7];static Fx fx[26];static int fxn;EWRAM static Prop pr[30];static struct{s16 x,y,dx,dy;u8 t;}tr[6];
 static int ox,oy,vx,vy,bank,pitchs,turn,roll,rolldir,spd,heat,burnlock,hull,lives,inv,ammo,score,hiscore,chain,chaint,kills,stage,wave,wt,left,shake,rx,ry,locks,warn,demo,frame,alive,bannert,flashw;
-static int rollcd;static const char*banner;static u16 keys,prev,hit;
+static int rollcd;static const char*banner,*textline;static u16 keys,prev,hit;
 static int shock,shocky,slalom,slalomn,obk,six,sixok,sixcool,storm;   /* set pieces: see set_pieces() */
-typedef struct{s32 x,y,z;s16 vx,vy,t,ang;u8 on,type,view;}Wreck;static Wreck wk[2];static int tapt[2];static const u8*th;static u16 propcfg[8];static int prophh[3],propinv[3];static u8 tA,tB;
+typedef struct{s32 x,y,z;s16 vx,vy,t,ang;u8 on,type,view;}Wreck;static Wreck wk[2];static int tapt[2];static const u8*th;static u16 propcfg[8];static int prophh[3],propinv[3];static u8 st[2];   /* what sprite slots A and B hold */
 static const char*const names[8]={"OPEN WATER","DUST DEVIL","GREENLINE","NEON GRID","WHITEOUT","FIRE RIDGE","ABOVE IT ALL","BLACK GATE"};
-static const u8 types[8][2]={{0,1},{0,1},{1,0},{1,2},{2,0},{2,1},{1,2},{2,1}};
-static const u16 pts[4]={100,150,200,2500};
-static const u8*const etiles[4]={a_en_mig21,a_en_mig29,a_en_su27,a_en_su47};
-static const u16 espan[4]={16*16,23*16,28*16,34*16};  /* drawn at twice life size so they read at range */
+/* everything that can sit in a sprite slot. 0-9 fighters and medium aircraft, 10-14 large aircraft (left half only), 15-17 ground sets */
+enum{MIG21,MIG29,SU27,SU47,MIG23,MIG31,SU25,SU57,AN26,TU22,LUN,IL76,TU95,TU160,KC135,GDESERT,GICE,GBASE,NONE=255};
+static const u16 pts[15]={100,150,200,500,120,220,160,300,250,400,0,0,0,0,0};
+static const u8 ehp[15]={2,3,4,6,2,4,4,5,7,9};
+static const u8*const etiles[18]={a_en_mig21,a_en_mig29,a_en_su27,a_en_su47,a_en_mig23,a_en_mig31,a_en_su25,a_en_su57,a_en_an26,a_en_tu22m,a_big_lun,a_big_il76,a_big_tu95,a_big_tu160,a_big_kc135,a_gnd_desert,a_gnd_ice,a_gnd_base};
+static const u16 espan[15]={16*16,23*16,28*16,34*16,26*16,28*16,28*16,30*16,44*16,50*16,72*16,78*16,78*16,84*16,60*16};  /* drawn larger than life so they read at range */
+static int linked,mission,fuel,mt,mx_,my_,altb;static u8 grun,gtot,ghit;static s16 gnext;   /* mission: 0 combat, 1 refuel, 2 landing */
 
 static void addfx(int x,int y,int z,int k){Fx*f=&fx[fxn];fxn=(fxn+1)%N(fx);f->x=x;f->y=y;f->z=z>>4;f->t=1;f->k=k;}
 static void load_theme(int s){
@@ -170,15 +177,19 @@ static void load_theme(int s){
   dma3w(p,sky[0],48*64);for(int i=0;i<48*256;i++)sky[1][i]=p[(i&~255)|((i+1)&255)];p+=48*256;
   dma3(p,(void*)(0x06010000+T_PROP*32),1024);p+=2048;
   dma3(p,(void*)0x05000000,256);p+=512;dma3(p,(void*)(0x05000200+P_PR*32),48);p+=96;dma3(p,propcfg,8);for(int i=0;i<3;i++){int c=propcfg[i*2],w=propcfg[i*2+1];prophh[i]=((w&255)*2048)/c;propinv[i]=(1<<20)/c;}
-  tA=types[s][0];tB=types[s][1];if(s==3||s==7)tB=3;
-  for(int i=0;i<2;i++){int t=i?tB:tA;const u8*e=etiles[t];u8*v=(u8*)0x06010000+(T_EN+i*64)*32,*m=(u8*)0x06010000+(T_ENS+i*16)*32;
-    dma3(e,v,512);dma3(e+1024,m,128);dma3(e+1280,v+1024,512);dma3(e+2304,m+256,128);dma3(a_objpal+32*(t+1),(void*)(0x05000200+32*(P_E0+i)),16);}
+  st[0]=st[1]=NONE;
+}
+static void load_slot(int i,int t){
+  const u8*e=etiles[t];u8*v=(u8*)0x06010000+(T_EN+i*64)*32,*m=(u8*)0x06010000+(T_ENS+i*16)*32;st[i]=t;
+  dma3(a_objpal+32*(t+4),(void*)(0x05000200+32*(P_E0+i)),16);
+  if(t<LUN){dma3(e,v,512);dma3(e+1024,m,128);dma3(e+1280,v+1024,512);dma3(e+2304,m+256,128);}
+  else{dma3(e,v,1024);if(t>=KC135)dma3(e+2048,m,t==KC135?272:256);}
 }
 static void gfx_init(void){
   u8*v=(u8*)0x06010000;
 #define UP(t,a) dma3(a,v+(t)*32,a##_len/2)
   UP(T_BOOM,a_boom);UP(T_RET,a_reticle);UP(T_LOCK,a_lock);UP(T_MIS,a_missile);UP(T_SMK,a_smoke);UP(T_FONT,a_font);UP(T_SUN,a_glow);
-  dma3(a_objpal,(void*)0x05000200,16);dma3(a_objpal+5*32,(void*)(0x05000200+32*P_FIRE),16);dma3(a_objpal+6*32,(void*)(0x05000200+32*P_HUD),16);dma3(a_objpal+7*32,(void*)(0x05000200+32*P_MIS),16);
+  dma3(a_objpal,(void*)0x05000200,16);dma3(a_objpal+32,(void*)(0x05000200+32*P_FIRE),16);dma3(a_objpal+2*32,(void*)(0x05000200+32*P_HUD),16);dma3(a_objpal+3*32,(void*)(0x05000200+32*P_MIS),16);
   for(int i=1;i<16;i++)PAL[256+P_WHITE*16+i]=0x7fff;
   {static const u16 sun[8]={0,0x0422,0x0865,0x10c9,0x1d50,0x3218,0x4b3e,0x7fff},moon[8]={0,0x0c21,0x1462,0x20c4,0x3167,0x4a4e,0x6b5a,0x7fff};   /* added to the picture, so they start faint */
    for(int i=0;i<8;i++){PAL[256+P_SUN*16+i]=sun[i];PAL[256+P_MOON*16+i]=moon[i];}}
@@ -217,21 +228,31 @@ static void readkeys(void){prev=keys;keys=~R16(0x130)&1023;hit=keys&~prev;}
 
 /* ================= waves ================= */
 enum{HEAD,OVER,CROSS,SPLIT,HELIX,DIVE,BOSS};
-/* per stage: pattern,count pairs; type alternates */
-static const u8 plan[8][28]={
- {HEAD,3,OVER,2,SPLIT,4,CROSS,3,OVER,3,HEAD,5,DIVE,3,SPLIT,4,OVER,4,255},
- {OVER,3,CROSS,4,HEAD,5,DIVE,3,HELIX,4,SPLIT,4,CROSS,5,OVER,4,HEAD,5,255},
- {SPLIT,4,HELIX,4,OVER,4,CROSS,5,HEAD,6,DIVE,4,SPLIT,5,OVER,4,HELIX,4,255},
- {HEAD,6,OVER,4,CROSS,5,HELIX,4,DIVE,5,SPLIT,6,OVER,5,BOSS,1,255},
- {DIVE,4,OVER,5,HEAD,6,CROSS,6,HELIX,5,SPLIT,6,DIVE,5,OVER,5,HEAD,6,HELIX,6,255},
- {HELIX,5,CROSS,6,OVER,5,DIVE,5,HEAD,6,SPLIT,6,OVER,6,CROSS,6,DIVE,6,HELIX,6,255},
- {OVER,6,HEAD,6,DIVE,6,HELIX,6,CROSS,6,SPLIT,6,OVER,6,HEAD,6,HELIX,6,SPLIT,6,255},
- {SPLIT,6,OVER,6,HELIX,6,DIVE,6,CROSS,6,OVER,6,HEAD,6,HELIX,6,BOSS,2,255}};
-static void spawn(int pat,int i,int n){
-  Enemy*e=0;for(int k=0;k<N(en);k++)if(!en[k].on){e=&en[k];break;}
-  if(!e)return;
-  *e=(Enemy){0};e->on=1;e->pat=pat;e->t=-i*(pat==HEAD?26:pat==CROSS?22:pat==DIVE?30:14);e->type=(wave&1);int ty=e->type?tB:tA;if(ty==3&&pat!=BOSS){e->type=0;ty=tA;}
-  e->hp=ty==0?2:ty==1?3:4;e->side=i&1;e->hold=0;int s=i&1?-1:1,k=(i+1)/2;
+enum{GROUND=8,HEAVY};
+/* per stage: pattern, count, type. GROUND: count targets go by; HEAVY: count 1, a large aircraft as sector boss */
+#define END 255
+static const u8 plan[8][40]={
+ {HEAD,3,MIG21,OVER,2,MIG23,SPLIT,4,MIG21,CROSS,3,MIG23,OVER,3,MIG21,HEAD,5,MIG23,DIVE,3,MIG21,HEAVY,1,LUN,END},
+ {OVER,3,SU25,GROUND,16,GDESERT,SPLIT,4,SU25,CROSS,4,MIG23,GROUND,20,GDESERT,HEAD,5,SU25,HELIX,4,MIG23,HEAVY,1,IL76,END},
+ {SPLIT,4,MIG29,HELIX,4,MIG23,CROSS,3,AN26,OVER,4,MIG29,HEAD,6,MIG23,OVER,2,AN26,DIVE,4,MIG29,SPLIT,5,MIG23,HELIX,4,MIG29,END},
+ {HEAD,6,MIG29,OVER,4,SU27,CROSS,5,MIG29,HELIX,4,SU27,DIVE,5,MIG29,SPLIT,6,SU27,OVER,5,MIG29,BOSS,1,SU47,END},
+ {DIVE,4,MIG31,GROUND,20,GICE,OVER,5,MIG31,HEAD,6,SU25,GROUND,24,GICE,HELIX,5,MIG31,CROSS,3,TU22,SPLIT,6,MIG31,OVER,3,TU22,END},
+ {HELIX,5,SU27,CROSS,6,MIG31,OVER,5,SU27,DIVE,5,MIG31,HEAD,6,SU27,SPLIT,6,MIG31,OVER,6,SU27,HELIX,6,MIG31,HEAVY,1,TU95,END},
+ {OVER,6,SU57,HEAD,6,SU27,OVER,3,TU22,DIVE,6,SU57,HELIX,6,SU27,CROSS,4,TU22,SPLIT,6,SU57,OVER,6,SU27,HELIX,6,SU57,END},
+ {SPLIT,6,SU57,GROUND,24,GBASE,OVER,6,SU57,HELIX,6,SU27,GROUND,28,GBASE,CROSS,6,SU57,HEAD,6,SU27,HEAVY,1,TU160,BOSS,2,SU47,END}};
+static int slot_users(int i){int n=0;for(int k=0;k<N(en);k++)if(en[k].on&&en[k].type==i)n++;for(int k=0;k<N(wk);k++)if(wk[k].on&&wk[k].type==i)n++;return n;}
+/* find or load a slot for this type; -1 while both are still in use. Large aircraft and ground sets always go in B */
+static int slot_for(int t){
+  if(t<LUN)for(int i=0;i<2;i++)if(st[i]==t)return i;
+  if(t>=LUN){if(st[1]==t)return 1;if(slot_users(1))return -1;load_slot(1,t);return 1;}
+  for(int i=0;i<2;i++)if(!slot_users(i)){load_slot(i,t);return i;}
+  return -1;
+}
+static Enemy*fresh(void){for(int k=0;k<N(en);k++)if(!en[k].on){en[k]=(Enemy){0};en[k].on=1;alive++;return &en[k];}return 0;}
+static void spawn(int pat,int i,int n,int slot){
+  Enemy*e=fresh();if(!e)return;
+  e->pat=pat;e->t=-i*(pat==HEAD?26:pat==CROSS?22:pat==DIVE?30:14);e->type=slot;
+  e->hp=ehp[st[slot]];e->side=i&1;int s=i&1?-1:1,k=(i+1)/2;if(st[slot]==AN26||st[slot]==TU22)k=k*3/2;
   switch(pat){
     case HEAD:e->z=1300*16;e->bx=(rnd(140)-70)*16;e->by=(rnd(60)-22)*16;e->view=1;break;
     case OVER:e->z=20*16;e->bx=s*(30+k*22)*16;e->by=(10+rnd(30))*16;break;
@@ -239,27 +260,91 @@ static void spawn(int pat,int i,int n){
     case SPLIT:e->z=(1250+k*60)*16;e->bx=s*k*26*16;e->by=(8+k*5)*16;e->view=1;break;
     case HELIX:e->z=24*16;e->bx=i*(1024/n);e->by=12*16;break;
     case DIVE:e->z=420*16;e->bx=(rnd(200)-100)*16;e->by=190*16;e->view=1;break;
-    case BOSS:e->z=20*16;e->type=1;e->boss=1;e->hp=26+stage*2;e->bx=(n>1?s*50:0)*16;e->by=14*16;e->side=i;break;
+    case BOSS:e->z=20*16;e->boss=1;e->hp=26+stage*2;e->bx=(n>1?s*50:0)*16;e->by=14*16;e->side=i;break;
   }
-  e->x=e->bx;e->y=e->by;alive++;
+  e->x=e->bx;e->y=e->by;
+}
+/* ---- large aircraft: a body that cannot be hurt and four parts that can. offsets in 1/64 of the half span ---- */
+static const s8 parts[4][4][2]={{{-32,30},{32,30},{-11,2},{11,2}},{{-16,4},{16,4},{-29,2},{29,2}},{{-15,16},{15,16},{-31,8},{31,8}},{{-11,-13},{11,-13},{-19,-13},{19,-13}}};
+static u8 bigk,bigi,bigphase;static s16 bigdead,bighp,bigmax;
+static void spawn_heavy(int t){
+  Enemy*e=fresh();if(!e)return;bigk=t-LUN;bigi=e-en;bigdead=0;bigphase=0;e->boss=2;e->pat=HEAVY;e->type=1;e->z=1100*16;e->y=e->by=(bigk?18:-24)*16;e->hp=1;bigmax=0;
+  for(int i=0;i<4;i++){Enemy*p=fresh();if(!p)break;p->part=bigi+1;p->kind=i;p->type=1;p->pat=HEAVY;p->z=e->z;p->hp=26+stage*3;bigmax+=p->hp;}
 }
 static void fire_at(Enemy*e){
   for(int i=0;i<N(em);i++)if(!em[i].on){em[i]=(Shot){e->x,e->y,e->z,0,1,0};e->fired++;return;}
 }
+static void unlock(Enemy*e){if(e->lock){e->lock=0;locks--;}e->mis=0;}
 static void lose(Enemy*e){if(e->lock)locks--;e->on=0;alive--;for(int i=0;i<4;i++)if(pm[i].on&&pm[i].tgt==1+(e-en))pm[i].tgt=0;}
+static int span_of(const Enemy*e){return e->part?15*16:e->gnd?26*16:espan[st[e->type]];}
+static void ring(Enemy*e){shock=1;shocky=80+(hor>>4)-((e->y*((F*rec[(e->z>>4)>>1])>>11))>>12);}
 static void kill(Enemy*e){
-  int ty=e->boss?3:e->type?tB:tA;chain=chaint?(chain<8?chain+1:8):1;chaint=110;score+=pts[ty]*chain*(spd>14*256?2:1);kills++;T.kills++;
-  addfx(e->x,e->y,e->z,1);addfx(e->x+90,e->y-60,e->z+100,1);if(e->boss){for(int i=0;i<6;i++)addfx(e->x+rnd(400)-200,e->y+rnd(200)-100,e->z-rnd(300),1);SFX(2,bigboom,230);shake=24;}else SFX(2,boom,e->z<300*16?230:170);
+  chain=chaint?(chain<8?chain+1:8):1;chaint=110;int v=e->part?800:e->gnd?120+e->kind*30:e->boss?2500:pts[st[e->type]];score+=v*chain*(spd>14*256?2:1);kills++;T.kills++;
+  addfx(e->x,e->y,e->z,1);addfx(e->x+90,e->y-60,e->z+100,1);
+  if(e->gnd){ /* stays behind as a burning wreck; fuel takes its neighbours with it */
+    unlock(e);e->gnd=2;ghit++;alive--;ring(e);SFX(2,bigboom,150);addfx(e->x,e->y+120,e->z,1);for(int i=0;i<4;i++)if(pm[i].on&&pm[i].tgt==1+(e-en))pm[i].tgt=0;
+    if(e->kind==(st[1]==GICE?1:st[1]==GBASE?2:3))for(int i=0;i<N(en);i++){Enemy*q=&en[i];if(q->on&&q->gnd==1&&ABS(q->z-e->z)<170*16&&ABS(q->x-e->x)<70*16){score+=250;addfx(q->x,q->y,q->z,1);unlock(q);q->gnd=2;ghit++;alive--;}}
+    return;}
+  if(e->part){SFX(2,bigboom,200);shake=14;ring(e);bigphase|=1<<e->kind;ammo=MIN(ammo+6,99);int left=0;for(int i=0;i<N(en);i++)if(en[i].on&&en[i].part&&&en[i]!=e)left++;if(!left){bigdead=1;}lose(e);return;}
+  if(e->boss){for(int i=0;i<6;i++)addfx(e->x+rnd(400)-200,e->y+rnd(200)-100,e->z-rnd(300),1);SFX(2,bigboom,230);shake=24;}else SFX(2,boom,e->z<300*16?230:170);
   if(!e->boss)for(int i=0;i<N(wk);i++)if(!wk[i].on){wk[i]=(Wreck){e->x,e->y,e->z,(e->x>ox?14:-14)+rnd(16)-8,10,0,e->ang,1,e->type,e->view};break;}
-  if(e->boss||e->z<420*16){shock=1;shocky=80+(hor>>4)-((e->y*((F*rec[(e->z>>4)>>1])>>11))>>12);}
+  if(e->boss||e->z<420*16)ring(e);
   lose(e);
 }
 static int difficulty(void){return stage;}
+/* ground targets ride the terrain: same forward speed and same sideways slide as the floor */
+static void ground(Enemy*e,int shots){
+  e->z-=spd>>4;e->x-=(turn*(spd>>5))>>11;int z=e->z>>4;
+  if(e->gnd==2){if((e->t&7)==0&&z>40&&z<700)addfx(e->x+rnd(60)-30,e->y+100+rnd(60),e->z-40,(e->t&31)==0);}
+  else if(z<60){unlock(e);alive--;}
+  if(z<34||(e->gnd==1&&z<60)){e->on=0;for(int i=0;i<4;i++)if(pm[i].on&&pm[i].tgt==1+(e-en))pm[i].tgt=0;return;}
+  if(e->gnd==1&&z>260&&z<760&&shots<2+(stage>>2)){int k=st[1]==GBASE?(e->kind==0||e->kind==3):st[1]==GICE?e->kind>1:e->kind<2;
+    if(k&&!e->fired&&rnd(70-stage*4)==0)fire_at(e);}
+}
+static int gnd_left(void){int n=0;for(int i=0;i<N(en);i++)n+=en[i].on&&en[i].gnd==1;return n;}
+static void ground_run(void){ /* feeds a strike run and sends a fighter or two through it */
+  if(!grun)return;
+  if(--gnext<=0){static int lane;gnext=26-stage;lane=(lane*5+3+rnd(3))%7;int n=0;for(int i=0;i<N(en);i++)n+=en[i].on;
+    if(n<N(en)-1){Enemy*e=fresh();e->gnd=1;e->type=1;e->kind=rnd(4);e->hp=e->kind==3?3:2;e->z=1150*16;e->x=ox/2+(lane-3)*34*16+(rnd(12)-6)*16;gtot++;grun--;}
+    if((grun&7)==4&&st[0]<=SU57&&n<N(en)-2)spawn(DIVE,0,1,0);}
+}
+static void gunburst(Enemy*e,int dx,int dy){for(int i=0;i<N(em);i++)if(!em[i].on){int f=(e->z-65*16)/100;if(f<8)return;em[i]=(Shot){e->x+dx,e->y+dy,e->z,0,1,1,(ox+rnd(120)-60-e->x-dx)/f,(oy+rnd(90)-45-e->y-dy)/f};return;}}
+/* bosses. 0 ground-effect ship: skims the sea and throws salvos off its back; 1 airlifter: flares break locks, fighters come out of it;
+ * 2 turboprop bomber: tail guns; 3 supersonic bomber: rushes in and out of range with paired missiles */
+static void heavy_ai(Enemy*e){
+  int t=e->t,px=e->x;Enemy*p;
+  if(bigdead){bigdead++;e->y-=bigdead*(bigk?3:1);e->z+=20;e->ang+=bigk?3:1;if(bigdead%7==0){addfx(e->x+rnd(600)-300,e->y+rnd(160)-80,e->z-60,1);SFX(2,boom,220);shake=8;}
+    if(bigdead>100||e->y<-(H*4)){for(int i=0;i<8;i++)addfx(e->x+rnd(700)-350,e->y+rnd(300)-100,e->z-rnd(200),1);SFX(2,bigboom,256);ring(e);flashw=8;shake=30;score+=5000;bigdead=0;lose(e);}
+    return;}
+  static const u8 far[4]={112,118,120,130};
+  int zt=far[bigk]+((sn(t*2)*(bigk==3?95:40))>>14);if(t<150)e->z+=(zt*16-e->z)>>5;else e->z+=(zt*16-e->z)>>4;
+  e->x=((sn(t*(bigk==3?5:3))*(bigk==3?1100:bigk==0?800:700))>>14)+((sn(t*7+90)*160)>>14);
+  if(bigk==0)e->y=-(H*4)+(17*16)+((sn(t*9)*30)>>14);else e->y=e->by+((sn(t*(bigk==3?7:4)+200)*(bigk==3?420:200))>>14);
+  int b=CLAMP((e->x-px)*3,-70,70);e->ang+=(b-e->ang)>>4;
+  if(bigphase&&t%9==0){int k=rnd(4);if(bigphase>>k&1){int hs=espan[st[1]]>>1;addfx(e->x+((parts[bigk][k][0]*hs)>>6),e->y+((parts[bigk][k][1]*hs)>>6)+30,e->z-30,(t&31)<9);}}   /* dead engines burn */
+  if(t<120||hull<=0)return;
+  switch(bigk){
+    case 0:{int q=t%210;if(q<=40&&q%20==0){for(int i=0;i<N(em);i++)if(!em[i].on){em[i]=(Shot){e->x,e->y+90,e->z,0,1,0,0,60};SFX(3,fire,230);addfx(e->x,e->y+120,e->z-30,0);break;}}}break;
+    case 1:if(t%260==0){for(int i=0;i<N(en);i++)unlock(&en[i]);for(int i=0;i<4;i++)pm[i].tgt=0;for(int i=0;i<5;i++)addfx(e->x+(i-2)*110,e->y-90-(i&1)*60,e->z-40,1);SFX(3,whoosh,220);}
+      if(t%330==150&&st[0]<=SU57){spawn(OVER,0,2,0);spawn(OVER,1,2,0);}
+      if(t%170==60)fire_at(e);break;
+    case 2:if(t%150<48&&t%8==0){gunburst(e,0,30);SFX(1,gun,200);}if(t%240==200)fire_at(e);break;
+    case 3:if(t%140==0||t%140==16)fire_at(e);if(e->z<130*16&&t%10==0){gunburst(e,0,0);SFX(1,gun,160);}break;
+  }
+}
+/* parts are pinned to the airframe after it has moved */
+static void pin_parts(void){
+  bighp=0;for(int i=0;i<N(en);i++){Enemy*p=&en[i];if(!p->on||!p->part)continue;Enemy*b=&en[p->part-1];int hs=espan[st[1]]>>1,dx=(parts[bigk][p->kind][0]*hs)>>6,dy=(parts[bigk][p->kind][1]*hs)>>6;
+    int c=cs(b->ang),s=sn(b->ang);p->x=b->x+((dx*c+dy*s)>>14);p->y=b->y+((dy*c-dx*s)>>14);p->z=b->z-4;bighp+=p->hp;}
+}
 static void enemies(void){
   int aliveshots=0;for(int i=0;i<N(em);i++)aliveshots+=em[i].on;
   for(int i=0;i<N(en);i++){Enemy*e=&en[i];if(!e->on)continue;
     if(e->flash)e->flash--;
     if(++e->t<0)continue;
+    if(e->gnd){ground(e,aliveshots);continue;}
+    if(e->boss==3)continue;
+    if(e->pat==HEAVY){if(!e->part)heavy_ai(e);continue;}
     int px=e->x,t=e->t,z=e->z>>4,s=e->side?-1:1;
     switch(e->pat){
       case HEAD:e->z-=spd>>4<<4>>0?((spd*10)>>8)+20:0;e->x=e->bx+((sn(t*6+i*200)*40)>>10);e->y=e->by+((sn(t*9)*14)>>10);break;
@@ -281,7 +366,7 @@ static void enemies(void){
     if(z>1500&&t>60){lose(e);continue;}
     /* fire control: more shooters and shorter gaps in later stages */
     if(!demo||1){int d=difficulty(),want=e->boss?1:(e->fired<1+(d>3));
-      if(want&&t>50&&z>190&&z<620&&aliveshots<2+(d>>1)&&rnd(e->boss?60-d*3:130-d*11)==0){fire_at(e);aliveshots++;}}
+      if(want&&t>50&&z>190&&z<620&&st[e->type]!=AN26&&aliveshots<2+(d>>1)&&rnd(e->boss?60-d*3:130-d*11)==0){fire_at(e);aliveshots++;}}
   }
 }
 
@@ -293,7 +378,7 @@ static void hurt(void){
 #define HOME (-8*16)
 static u16 autopilot(void){
   u16 k=K_A;int bx=0,by=-40,bz=1<<30;
-  for(int i=0;i<N(en);i++)if(en[i].on&&en[i].t>0&&!en[i].lock&&en[i].z<700*16&&en[i].z>90*16&&en[i].z<bz){bz=en[i].z;bx=en[i].x*(1000)/(en[i].z);by=en[i].y*1000/en[i].z;}
+  for(int i=0;i<N(en);i++)if(en[i].on&&en[i].t>0&&(!en[i].lock||en[i].part)&&en[i].gnd!=2&&en[i].boss<2&&en[i].z<700*16&&en[i].z>90*16&&en[i].z<bz){bz=en[i].z;bx=en[i].x*(1000)/(en[i].z);by=en[i].y*1000/en[i].z;}
   int ax=ox*5/6,ay=(oy*5/6)+110;bx=CLAMP(bx,-420,420);by=CLAMP(by,-160,260);
   if(bz<1<<30){if(bx>ax+40)k|=K_RS;if(bx<ax-40)k|=K_LS;if(by>ay+40)k|=K_D;if(by<ay-40)k|=K_U;}
   for(int i=0;i<N(em);i++)if(em[i].on&&em[i].z<170*16&&!roll&&!rollcd&&ABS(em[i].x-ox)<220&&ABS(em[i].y-oy)<180){k&=~(K_RS|K_LS);k|=(frame&2)?(ox>0?K_LS:K_RS):0;}
@@ -315,14 +400,15 @@ static void player(void){
   spd+=(tg-spd)>>4;F+=((200-(spd>13*256?(spd-13*256)>>5:0))-F)/4;if(burn&&(frame&3)==0)shake|=1;
   engvol=60+(spd>>5);engstep=150+(spd>>5);
   if(inv)inv--;if(chaint&&--chaint==0)chain=0;
+  if(mission==2){spd=(7*256);F=200;}
   /* reticle runs ahead of the nose */
-  int tx=(ox*62>>8)+(turn>>4),ty=-(oy*52>>8)-34-(pitchs>>5);rx+=(tx-rx)/3;ry+=(ty-ry)/3;
+  int tx=(ox*62>>8)+(turn>>4),ty=-(oy*52>>8)-34-(pitchs>>5)-(altb>>1);rx+=(tx-rx)/3;ry+=(ty-ry)/3;
 }
 static int fight; /* screen distance helpers */
 static void weapons(void){
   int n=0;
-  for(int i=0;i<N(en);i++){Enemy*e=&en[i];if(!e->on||e->t<0)continue;int z=e->z>>4;if(z<80||z>900)continue;
-    int s=(F*rec[z>>1])>>11,x=(e->x*s)>>12,y=(hor>>4)-((e->y*s)>>12),r=(s*espan[e->boss?3:e->type?tB:tA])>>13;
+  for(int i=0;i<N(en);i++){Enemy*e=&en[i];if(!e->on||e->t<0||e->gnd==2||e->boss>1)continue;int z=e->z>>4;if(z<80||z>900||(e->part&&(bigdead||en[e->part-1].t<100)))continue;
+    int s=(F*rec[z>>1])>>11,x=(e->x*s)>>12,y=(hor>>4)-((e->y*s)>>12),r=(s*span_of(e))>>13;
     int dx=ABS(x-rx),dy=ABS(y-ry);
     if(!e->lock&&dx<20+r&&dy<16+r&&z<760&&locks<4){e->lock=1;locks++;SFX(0,lock,150);}
     if((keys&K_A)&&(frame&3)==0&&dx<9+r&&dy<8+r){e->flash=3;if(--e->hp<=0)kill(e);}
@@ -332,19 +418,19 @@ static void weapons(void){
   for(int i=0;i<N(tr);i++)if(tr[i].t){tr[i].t--;tr[i].x+=tr[i].dx;tr[i].y+=tr[i].dy;}
   if((hit&K_B)&&ammo){for(int i=0;i<4;i++)if(!pm[i].on){int tg=0;
       for(int k=0;k<N(en);k++)if(en[k].on&&en[k].lock&&!en[k].mis){tg=k+1;break;}
-      if(!tg)for(int k=0;k<N(en);k++)if(en[k].on&&en[k].boss&&en[k].lock){tg=k+1;break;}
+      if(!tg)for(int k=0;k<N(en);k++)if(en[k].on&&(en[k].boss||en[k].part)&&en[k].lock){tg=k+1;break;}
       if(tg)en[tg-1].mis=1;pm[i]=(Shot){ox+((ammo&1)?60:-60),oy-20,68*16,0,1,tg};ammo--;SFX(3,fire,200);if(tg&&rnd(5)==0)SFX(0,v_lock,220);break;}}
   for(int i=0;i<4;i++)if(pm[i].on){Shot*m=&pm[i];m->t++;int dz=(6+m->t/2)*16;if(dz>26*16)dz=26*16;
-    if(m->tgt){Enemy*e=&en[m->tgt-1];int gap=e->z-m->z;if(gap<dz+80){m->on=0;e->flash=4;e->mis=0;e->hp-=e->boss?5:9;if(e->hp<=0)kill(e);else{addfx(e->x,e->y,e->z-60,1);SFX(2,boom,150);}continue;}
+    if(m->tgt){Enemy*e=&en[m->tgt-1];int gap=e->z-m->z;if(gap<dz+80){m->on=0;e->flash=4;e->mis=0;e->hp-=e->boss||e->part?6:9;if(e->hp<=0)kill(e);else{addfx(e->x,e->y,e->z-60,1);SFX(2,boom,150);}continue;}
       int q=gap/dz+1;if(q>1){m->x+=(e->x-m->x)/q;m->y+=(e->y-m->y)/q;}m->y+=(m->t<8?-6:0);}
     else{int q=1000*16/dz;m->x+=(rx*5*16-m->x)/q;m->y+=(-(ry)*5*16-m->y)/q;}
     m->z+=dz;if(m->z>1100*16)m->on=0;if(m->t&1)addfx(m->x,m->y,m->z-60,0);}
   /* incoming */
   warn=0;
   for(int i=0;i<N(em);i++)if(em[i].on){Shot*m=&em[i];m->t++;int dz=(74+stage*4+(spd>>7));int gap=m->z-65*16;
-    if(gap>50*16){m->x+=(ox-m->x)*dz/gap;m->y+=(oy-m->y)*dz/gap;}
-    m->x-=turn>>5;
-    if(gap>0&&gap<330*16)warn=1;if((m->t&1))addfx(m->x,m->y,m->z,0);
+    if(m->tgt){m->x+=m->vx;m->y+=m->vy;dz=100;}
+    else{if(m->vy>0){m->y+=m->vy;m->vy-=4;dz=dz>>1;}else if(gap>50*16){m->x+=(ox-m->x)*dz/gap;m->y+=(oy-m->y)*dz/gap;}
+      m->x-=turn>>5;if(gap>0&&gap<330*16)warn=1;if((m->t&1))addfx(m->x,m->y,m->z,0);}
     int o=m->z;m->z-=dz;
     if(o>65*16&&m->z<=65*16&&ABS(m->x-ox)<9*16&&ABS(m->y-oy)<6*16){if(!roll){hurt();m->on=0;addfx(m->x,m->y,m->z,1);}else{score+=50;}}
     if(m->z<14*16)m->on=0;}
@@ -353,6 +439,8 @@ static void weapons(void){
 static void respawn_prop(Prop*p,int z){p->ob=0;int k=rnd(8);p->k=k<3?0:k<6?1:2;p->x=(rnd(2)?1:-1)*(rnd(560)+(p->k?34:60))+0;p->z=z;p->y=0;}
 static int sunon,sunx,suny;
 
+/* ================= flying missions: tanker and carrier ================= */
+static int dgx,dgy,dgz,ex_,ey_,dist,fuelshow;   /* drogue position; landing errors (+x carrier to the right, +y too high) and range */
 /* ================= draw everything ================= */
 static int camroll(int withroll){int a=(bank*56)>>8;if(withroll&&roll){int r=roll*1024/36;/* ease in-out */ int q=(r*r>>10)*(3072-2*r)>>10;a+=rolldir*q;}return -a;}
 static void drawplane(void){
@@ -376,8 +464,8 @@ static void render(void){
   if(W==240){bgpa=256;bgpb=bgpc=0;bgpd=256;}
   bgx=(120<<8)-bgpa*120-bgpb*80;bgy=(80<<8)-bgpc*120-bgpd*80;if(W!=240){bgx+=jx<<7;bgy+=jy<<7;}
   if(shock&&++shock>29)shock=0;
-  {int haze=stage==5||stage==1;lon=shock||haze;if(lon){lcur^=1;warp(ltab[lcur],bgx,bgy,bgpa,bgpb,bgpc,bgpd,haze,frame);}}
-  hor=(-10*16)+(pitchs>>1)-(oy>>2)+jy*8;H=(40*4)+(oy>>3)+(oy>>4);
+  {int haze=stage==5||stage==1;lon=shock||(haze&&!heavy);if(lon){lcur^=1;warp(ltab[lcur],bgx,bgy,bgpa,bgpb,bgpc,bgpd,haze,frame);}}
+  hor=(-10*16)+(pitchs>>1)-(oy>>2)+jy*8;altb+=((grun||gtot?-48:0)-altb)>>4;if(mission!=2)H=(40*4)+(oy>>3)+(oy>>4)+altb;else{H=(18*16+dist*18/16+ey_)>>2;if(H<14*4)H=14*4;}
   camz+=spd;camx+=(turn*(spd>>5))>>7;skyx+=0;{static int sf;sf+=turn;skyx+=sf>>9;sf&=511;}
   /* matrices: 0..19 shared scale steps, 20..26 enemies, 31 banner */
   no=0;nc=0;for(int i=0;i<128;i++)bucket[i]=0;
@@ -390,6 +478,7 @@ static void render(void){
     if(p->ob){int gap=65-p->z;if(gap>=0&&p->ob==1){p->ob=2;int k=p->k,hw=((propcfg[k*2+1]>>8)*(prophh[k]>>4))/(propcfg[k*2+1]&255);hw=hw*3/5+7;int d=ABS(p->x*16-ox);
         if(d<hw*16){if(!roll||roll>30)hurt();}else if(d<(hw+13)*16){score+=300;SFX(0,lock,220);}}
       if(p->z<14&&slalomn>0){slalomn--;}}
+    if(mission==2)continue;
     if(p->z<14)respawn_prop(p,p->z+1500);if(p->x>640)p->x-=1280;if(p->x<-640)p->x+=1280;
     int cfg=propcfg[p->k*2],wh=propcfg[p->k*2+1];if(!cfg)continue;int hh=prophh[p->k]; /* half height, units*16 */
     if(!proj(p->x*16,-(H*4)+hh,p->z))continue;
@@ -397,22 +486,39 @@ static void render(void){
     int l=level(s),fogp=p->z>900?2:p->z>520?1:0,w=wh>>8,h=wh&255;
     int a0=w>h?0x4000:w<h?0x8000:0,a1=w==h?SQ32:0xc000,t=p->k==0?T_PROP:p->k==1?T_S1:T_S2;
     put(p->z,w,h,a0,a1,t|(P_PR+fogp)<<12,l,levscale[l]>180);}
+  int mi=20;if(bigk<4)pin_parts();
   for(int i=0;i<N(en);i++){Enemy*e=&en[i];if(!e->on||e->t<0)continue;int z=e->z>>4;if(!proj(e->x,e->y,z))continue;
-    int ty=e->boss?3:e->type?tB:tA;int s=(sc*espan[ty]/16*4)/244;          /* 64px texture shows ~61px of span */
-    int m=20+i;mat(m,theta+e->ang,s<110?s*2:s);int p=e->flash?P_WHITE:P_E0+e->type;
-    if(s<110)put(z,32,16,0x4000,SQ32,(T_ENS+e->type*16+e->view*8)|p<<12,m,s*2>180);
-    else put(z,64,32,0x4000,0xc000,(T_EN+e->type*64+e->view*32)|p<<12,m,s>180);
-    if(e->lock&&no<120){int a=frame&8?0:1;Obj*o=&oam[no++];o->a0=(sy-8)&255;o->a1=((sx-8)&511)|SQ16;o->a2=T_LOCK|P_HUD<<12;(void)a;}}
+    int lk=e->lock;
+    if(e->part){if(e->flash&2){int l=level(sc/2+20);put(z-10,32,32,0,SQ32,(T_BOOM+16)|P_FIRE<<12,l,levscale[l]>180);}}
+    else if(e->gnd){int s=(sc*(28*256/32))>>8;e->y=-(H*4)+14*16;proj(e->x,e->y,z);if(s>512)proj(e->x,-(H*4)+14*16*512/s,z);
+      int l=level(s);put(z,32,32,0,SQ32,(e->gnd==2?T_ENS+16:T_EN+64+e->kind*16)|(e->flash?P_WHITE:P_E0+1)<<12,l,levscale[l]>180);}
+    else if(e->boss>=2){ /* two mirrored halves around the centre line */
+      if(mi>25)continue;int s=(sc*espan[st[1]]/16*2)/244;if(s>511)s=511;int a=theta+e->ang,c=cs(a),q=sn(a),inv=s<8?8192:65536/s,hx=(c*s)>>17,hy_=(q*s)>>17,cx=sx,cy=sy;if(s<20)hx=(c*s)>>17;
+      int m=mi;mi+=2;mati(m,c,q,inv);mati(m+1,c,q,inv);oam[(m+1)*4].m=-oam[m*4].m;oam[(m+1)*4+1].m=-oam[m*4+1].m;
+      sx=cx-hx;sy=cy-hy_;put(z,64,64,0,0xc000,(T_EN+64)|(P_E0+1)<<12,m,s>180);sx=cx+hx;sy=cy+hy_;put(z,64,64,0,0xc000,(T_EN+64)|(P_E0+1)<<12,m+1,s>180);}
+    else{int s=(sc*espan[st[e->type]]/16*4)/244;          /* 64px texture shows ~61px of span */
+      if(mi>26)continue;int m=mi++;mat(m,theta+e->ang,s<110?s*2:s);int p=e->flash?P_WHITE:P_E0+e->type;
+      if(s<110)put(z,32,16,0x4000,SQ32,(T_ENS+e->type*16+e->view*8)|p<<12,m,s*2>180);
+      else put(z,64,32,0x4000,0xc000,(T_EN+e->type*64+e->view*32)|p<<12,m,s>180);}
+    if(lk&&no<120){Obj*o=&oam[no++];o->a0=(sy-8)&255;o->a1=((sx-8)&511)|SQ16;o->a2=T_LOCK|P_HUD<<12;}}
+  if(mission==1&&dgz){ /* hose and basket */
+    Enemy*k=&en[bigi];int hx=k->x,hy_=k->y-60,hz=k->z>>4;
+    for(int i=1;i<9;i++){int sag=(i*(9-i))*6;if(proj(hx+(dgx-hx)*i/9,hy_+(dgy-hy_)*i/9-sag,hz+(dgz-hz)*i/9)&&no<120){Obj*o=&oam[no++];o->a0=(sy-4)&255;o->a1=(sx-4)&511;o->a2=(T_ENS+32)|0x400|(P_E0+1)<<12;}}
+    if(proj(dgx,dgy,dgz)){int l=level(sc/6+20);put(dgz,32,32,0,SQ32,(T_ENS+16)|(P_E0+1)<<12,l,levscale[l]>180);}}
+  if(mission==2&&dist<1790){int s0,cx,cy;if(proj(ex_+ox,-(H*4)+52*16,dist)){s0=(sc*110)>>7;if(s0>511)s0=511;if(s0>=512-1){proj(ex_+ox,-(H*4)+52*16*3/4,dist);}cx=sx;cy=sy;
+      int c=ct,q=st_,inv=s0<8?8192:65536/s0;mati(20,c,q,inv);
+      for(int i=0;i<4;i++){int u=(i&1?32:-32)*s0>>8,v=(i&2?32:-32)*s0>>8;sx=cx+((c*u-q*v)>>14);sy=cy+((q*u+c*v)>>14);put(400,64,64,0,0xc000,(T_EN+i*64)|P_E0<<12,20,s0>180);}}}
   for(int i=0;i<4;i++)if(pm[i].on&&proj(pm[i].x,pm[i].y,pm[i].z>>4)){int l=level(sc*3/8*1);put(pm[i].z>>4,16,16,0,SQ16,T_MIS|P_MIS<<12,l,levscale[l]>180);}
-  for(int i=0;i<N(em);i++)if(em[i].on&&proj(em[i].x,em[i].y,em[i].z>>4)){int l=level(sc+24);put(em[i].z>>4,16,16,0,SQ16,T_EMIS|P_MIS<<12,l,levscale[l]>180);}
+  for(int i=0;i<N(em);i++)if(em[i].on&&proj(em[i].x,em[i].y,em[i].z>>4)){if(em[i].tgt){int l=level(sc/2+60);put(em[i].z>>4,16,16,0,SQ16,T_TRC|P_FIRE<<12,l,levscale[l]>180);continue;}int l=level(sc+24);put(em[i].z>>4,16,16,0,SQ16,T_EMIS|P_MIS<<12,l,levscale[l]>180);}
   for(int i=0;i<N(fx);i++){Fx*f=&fx[i];if(!f->t)continue;f->z-=f->k?3:5;if(++f->t>(f->k?25:20)||f->z<14){f->t=0;continue;}
+    if(heavy&&!f->k&&((i^frame)&1))continue;   /* crowded: smoke puffs flicker at half rate */
     if(!proj(f->x,f->y,f->z))continue;
     if(f->k){int l=level(sc*7/8+30);put(f->z,32,32,0,SQ32,(T_BOOM+(f->t/5>4?4:f->t/5)*16)|P_FIRE<<12,l,levscale[l]>180);}
     else{int l=level((sc*(4+f->t/3)>>5)+20);put(f->z+4,16,16,0x400,SQ16,(T_SMK+(f->t>9?4:0))|P_FIRE<<12,l,levscale[l]>180);}}
   for(int i=0;i<N(wk);i++){Wreck*w=&wk[i];if(!w->on)continue;w->t++;w->vy-=2;w->x+=w->vx;w->y+=w->vy;w->z-=(spd>>5)+20;w->ang+=26+i*9;int z=w->z>>4;
     if((w->t&3)==1)addfx(w->x,w->y+20,w->z,(w->t&15)==1);
     if(w->y<-(H*4)||z<20||w->t>90){if(z>=20){addfx(w->x,w->y+80,w->z,1);SFX(2,boom,120);}w->on=0;continue;}
-    if(!proj(w->x,w->y,z))continue;int ty=w->type?tB:tA,s=(sc*espan[ty]/16*4)/244;mat(27+i,theta+w->ang,s<110?s*2:s);
+    if(!proj(w->x,w->y,z))continue;int ty=st[w->type];if(ty>=LUN){w->on=0;continue;}int s=(sc*espan[ty]/16*4)/244;mat(27+i,theta+w->ang,s<110?s*2:s);
     if(s<110)put(z,32,16,0x4000,SQ32,(T_ENS+w->type*16+w->view*8)|(P_E0+w->type)<<12,27+i,s*2>180);else put(z,64,32,0x4000,0xc000,(T_EN+w->type*64+w->view*32)|(P_E0+w->type)<<12,27+i,s>180);}
   /* weather, by sector: rain, snow, embers */
   if(stage==2||stage==4||stage==5){static s16 qx[9],qy[9],qz[9];mat(29,theta+110,150);mat(30,theta-110,150);
@@ -422,7 +528,7 @@ static void render(void){
       if(stage==2)put(qz[i],16,16,0x400,SQ16,T_STREAK|P_FIRE<<12,sx<96?29:sx>144?30:qz[i]<130?LV-1:LV-3,1);
       else{int l=level(stage==4?sc*3/5+16:sc/3+10);put(qz[i],16,16,stage==4?0:0x400,SQ16,(stage==4?T_SMK:T_TRC)|P_FIRE<<12,l,levscale[l]>180);}}}
   /* air streaks: rushing wisps that sell the speed when the burners are lit */
-  for(int i=0;i<(spd>13*256?7:3);i++){static s16 wz[7],wx[7],wy[7];wz[i]-=mvz*2;if(wz[i]<30){wz[i]+=600+rnd(80);wx[i]=(rnd(260)-130)*16;wy[i]=(rnd(120)-30)*16;}
+  for(int i=0;i<(heavy?2:spd>13*256?7:3);i++){static s16 wz[7],wx[7],wy[7];wz[i]-=mvz*2;if(wz[i]<30){wz[i]+=600+rnd(80);wx[i]=(rnd(260)-130)*16;wy[i]=(rnd(120)-30)*16;}
     if(proj(wx[i],wy[i],wz[i])){int l=level(sc>>1);put(wz[i],16,16,0x400,SQ16,T_SMK|P_FIRE<<12,l,levscale[l]>180);}}
   /* HUD first in OAM so it is always on top */
   {EWRAM static Obj hc[48];static int hn;   /* the console has no divide, so the read-outs are rebuilt every fourth frame and copied in between */
@@ -436,16 +542,22 @@ static void render(void){
   for(int i=0;i<8;i++)hudspr(88+i*8,151,T_FONT+(heat>i*48+20?45:46),P_HUD);
     hn=no-n0;if(hn>48)hn=48;for(int i=0;i<hn;i++)hc[i]=oam[n0+i];}
    else for(int i=0;i<hn&&no<128;i++,no++){oam[no].a0=hc[i].a0;oam[no].a1=hc[i].a1;oam[no].a2=hc[i].a2;}}
+  {int b=0;for(int i=0;i<N(en);i++)if(en[i].on&&en[i].boss==2)b=1;if(b&&!bigdead)for(int i=0;i<10;i++)hudspr(80+i*8,14,T_FONT+(bighp*10>i*bigmax?45:46),P_HUD);}
   if(burnlock&&(frame&16))textc(142,"REHEAT");
+  if(textline&&(frame&16||mission==2||linked))textc(30,textline);
+  if(mission==1){text(60,14,"FUEL");for(int i=0;i<10;i++)hudspr(92+i*8,14,T_FONT+(fuel*10>i*fuelshow?45:46),P_HUD);}
+  if(mission==2){ /* the landing light: ball against the datum bars */
+    int b=CLAMP(ey_/14,-34,34);for(int i=0;i<2;i++){hudspr(8+i*18,76,T_FONT+36,P_HUD);hudspr(2+i*30,76,T_FONT+36,P_HUD);}hudspr(17,76-b,T_FONT+42,P_HUD);
+    num(200,14,dist,4);text(200,24,"RANGE");}
   if(warn&&(frame&8))textc(24,"BREAK! MISSILE");
   if(bannert&&banner){bannert--;bigc(44,banner);if(bannert>30&&wave<=0&&stage<8)textc(66,names[stage]);}
   for(int i=0;i<N(tr);i++)if(tr[i].t&&no<128){Obj*o=&oam[no++];int c=cs(camroll(0)),s=sn(camroll(0));int x=120+((c*tr[i].x-s*tr[i].y)>>14),y=80+((s*tr[i].x+c*tr[i].y)>>14);o->a0=(y-8)&255;o->a1=((x-8)&511)|SQ16;o->a2=T_TRC|P_FIRE<<12;}
-  if(hull>0){int c=cs(camroll(0)),s=sn(camroll(0));int x=120+((c*rx-s*ry)>>14),y=80+((s*rx+c*ry)>>14);Obj*o=&oam[no++];o->a0=(y-16)&255;o->a1=((x-16)&511)|SQ32;o->a2=T_RET|P_HUD<<12;}
+  if(hull>0&&!mission){int c=cs(camroll(0)),s=sn(camroll(0));int x=120+((c*rx-s*ry)>>14),y=80+((s*rx+c*ry)>>14);Obj*o=&oam[no++];o->a0=(y-16)&255;o->a1=((x-16)&511)|SQ32;o->a2=T_RET|P_HUD<<12;}
   /* the sun (or moon) hangs in the sky strip and throws lens ghosts through the middle of the picture */
   {static const s16 sun[8][2]={{40,74},{214,66},{0,0},{150,78},{70,58},{0,0},{128,40},{0,0}};
    if(sun[stage][1]){int xr=(((sun[stage][0]-(int)skyx+128)&255)-128),yr=(hor>>4)-sun[stage][1];
      if(ABS(xr)<126){rotpt(xr,yr);int px=sx-120,py=sy-80;sunx=px;suny=py;sunon=px>-128&&px<128&&py>-88&&py<88;}else sunon=0;}else sunon=0;
-   if(sunon&&no<120&&!heavy){static const s16 g[4]={-90,-50,60,-150};
+   if(sunon&&no<120&&!heavy&&mission!=2){static const s16 g[4]={-90,-50,60,-150};
      for(int i=0;i<3;i++){Obj*o=&oam[no++];o->a0=((80+((suny*g[i])>>7)-(i==2?8:16))&255)|0x400|(i==2?0:0x300);o->a1=((120+((sunx*g[i])>>7)-(i==2?8:16))&511)|SQ16|(i==2?0:31<<9);o->a2=T_RING|(stage==3?P_MOON:P_SUN)<<12;}}}
   /* depth order: buckets hold the nearest things first; the jet sits at z=65 */
   int done=0;
@@ -470,18 +582,79 @@ static void set_pieces(void){
     if((six%14)==0)SFX(1,gun,150);if((six%24)==0)SFX(0,warn,150);
     if(roll||spd<9*256)sixok++;
     if(sixok>14){six=0;sixcool=900;score+=1000;banner="OVERSHOOT!";bannert=70;SFX(3,whoosh,256);
-      for(int k=0;k<N(en);k++)if(!en[k].on){spawn(OVER,1+rnd(2),1);en[k].t=20;en[k].z=70*16;en[k].bx=ox;en[k].by=oy+240;en[k].fired=9;en[k].lock=1;locks++;break;}}
+      for(int k=0;k<N(en);k++)if(!en[k].on){spawn(OVER,1+rnd(2),1,st[0]<LUN?0:1);en[k].t=20;en[k].z=70*16;en[k].bx=ox;en[k].by=oy+240;en[k].fired=9;en[k].lock=1;locks++;break;}}
     else if(six==90||six==150){hurt();if(six==150){six=0;sixcool=900;}}
   }
 }
 /* ================= flow ================= */
-static void clear_all(void){for(int i=0;i<N(en);i++)en[i].on=0;for(int i=0;i<4;i++)pm[i].on=0;for(int i=0;i<N(em);i++)em[i].on=0;for(int i=0;i<N(fx);i++)fx[i].t=0;for(int i=0;i<N(tr);i++)tr[i].t=0;alive=locks=warn=0;}
+static void clear_all(void){for(int i=0;i<N(en);i++)en[i].on=0;for(int i=0;i<4;i++)pm[i].on=0;for(int i=0;i<N(em);i++)em[i].on=0;for(int i=0;i<N(fx);i++)fx[i].t=0;for(int i=0;i<N(tr);i++)tr[i].t=0;alive=locks=warn=0;grun=gtot=gnext=0;bigdead=0;altb=0;}
 static void show_picture(const u8*p){R16(0xba)=0;lon=0;R16(0xc)=2;R16(0)=0x1444;bright=-16;set_bright();dma3(p,VRAM,19200);dma3(p+38400,(void*)0x05000000,256);R16(0x20)=256;R16(0x22)=0;R16(0x24)=0;R16(0x26)=256;R32(0x28)=0;R32(0x2c)=0;}
 static void world_on(void){R16(0xc)=2;R16(0)=0x1444;page=(u16*)0x0600a000;}
 static void save(void){vu16*w=(vu16*)0;(void)w;volatile u8*s=(volatile u8*)0x0e000000;s[0]='R';s[1]='S';for(int i=0;i<4;i++)s[2+i]=hiscore>>(8*i);}
 static void loadhi(void){volatile u8*s=(volatile u8*)0x0e000000;hiscore=20000;if(s[0]=='R'&&s[1]=='S'){hiscore=s[2]|s[3]<<8|s[4]<<16|s[5]<<24;if(hiscore<0||hiscore>9999999)hiscore=20000;}}
 static void fade(int from,int to){for(int b=from;b!=to;b+=to>from?1:-1){bright=b;wait_flip(0);}bright=to;}
 
+/* returns 0 if the player pressed START in a demo. Nothing here can cost a life: do it well for ammunition, a spare jet and points */
+static void mission_begin(int m,int th_){
+  T.state=2+m;clear_all();stage=th_;bright=16;set_bright();load_theme(th_);world_on();mission=m;music(M_SECTOR+th_);
+  heat=384;burnlock=0;inv=0;six=slalom=shock=0;ox=0;oy=HOME;vx=vy=bank=turn=roll=pitchs=0;for(int i=0;i<N(pr);i++)respawn_prop(&pr[i],40+i*50);for(int i=0;i<N(wk);i++)wk[i].on=0;
+  for(int i=0;i<N(tr);i++)tr[i].t=0;lastv=T.vbl;frame=0;
+}
+static int step(void){
+  readkeys();if(T.bot){prev=keys;keys=0;}
+  if(hit&K_START&&!T.bot){engvol=0;for(;;){no=0;bigc(60,"PAUSED");wait_flip(0);readkeys();if(hit&K_START)break;}}
+  if(bright>0&&!flashw)bright--;return 0;
+}
+static void steer(int dx,int dy){if(dx>40)keys|=K_RS;if(dx<-40)keys|=K_LS;if(dy>40)keys|=K_D;if(dy<-40)keys|=K_U;}
+static void run_refuel(void){
+  int keep=stage;mission_begin(1,6);load_slot(1,KC135);spd=11*256;fuel=0;fuelshow=420;linked=0;dgz=0;banner="REFUEL";bannert=120;SFX(0,v_tank,256);
+  Enemy*e=fresh();bigi=e-en;bigk=9;e->boss=3;e->type=1;e->z=1200*16;int ph=rnd(1000),done=0,said=0;
+  for(int t=0;;t++){
+    step();int sw=60+fuel/3,tx=((sn(t*4+ph)*(26*16))>>14)+((sn(t*9)*(6*16))>>14),ty=10*16+((sn(t*5+ph*3)*(9*16))>>14);
+    e->z+=(96*16-e->z)>>6;if(done)e->z+=done*10;if(done)e->y+=done*3;e->x+=(tx-e->x)>>4;if(!done)e->y+=(ty+16*16-e->y)>>4;e->t=1;e->ang=((tx-e->x)>>2);
+    if(t>150){dgz=72;int gx=e->x+((sn(t*13)*sw)>>14),gy=e->y-24*16+((sn(t*17+99)*sw)>>14);if(linked){gx+=(ox-gx)*3/4;gy+=(oy+7*16-gy)*3/4;}dgx=t==151?gx:dgx+((gx-dgx)>>2);dgy=t==151?gy:dgy+((gy-dgy)>>2);}
+    int rx_=e->x-ox,ry_=e->y-24*16-oy-7*16; /* how far the tanker has drifted from us */
+    if(T.bot&&!done)steer(rx_-vx*4,ry_-vy*4);
+    player();spd=11*256;F=200;roll=0;
+    if(!done&&t>170){
+      int lim=linked?10*16:5*16+8;
+      if(ABS(rx_)<lim&&ABS(ry_)<lim){if(!linked){linked=1;SFX(1,lock,256);if(!said){SFX(0,v_contact,256);said=1;}}fuel++;if((frame&31)==0)SFX(1,lock,60);}
+      else if(linked){linked=0;SFX(1,hit,120);shake=4;}
+      if(fuel>=fuelshow){done=1;linked=0;score+=5000+MAX(0,(1800-t))*4;ammo=99;if(lives<5)lives++;banner="TANKS FULL";bannert=150;SFX(0,v_full,256);}
+      else if(t>2700){done=1;linked=0;banner="BREAK OFF";bannert=150;}
+      if(!done&&bannert==0){if(linked)textline="CONTACT. HOLD STEADY";else textline=ry_>lim?"CLIMB":ry_<-lim?"DESCEND":rx_>0?"RIGHT":"LEFT";}else textline=0;
+    }
+    if(done){textline=0;dgy+=done*2;if(++done>130){bright=(done-130)/2;if(done>162)break;}}
+    T.score=score;render();wait_flip(1);
+  }
+  mission=0;clear_all();stage=keep;
+}
+static void run_landing(void){
+  int keep=stage;mission_begin(2,0);dma3(a_carrier,(void*)(0x06010000+T_EN*32),4096);dma3(a_objpal+22*32,(void*)(0x05000200+32*P_E0),16);banner="LANDING";bannert=120;SFX(0,v_ball,256);
+  int tries=0,done=0,grade=0,d16=1780*16,say=0;ex_=(rnd(2)?50:-50)*16;ey_=26*16;
+  for(int t=0;;t++){
+    step();if(T.bot&&!done)steer(ex_/2-vx*3,-ey_/2-vy*3);
+    player();roll=0;
+    if(!done){
+      int near_=dist<500?1:2;ex_-=(vx*3)>>3;ey_+=(vy*3)>>3;ex_+=((sn(t*5)*7)>>14)+((sn(t*13+200)*4)>>14);ey_+=((sn(t*7+400)*5)>>14)-1;(void)near_;
+      ex_=CLAMP(ex_,-90*16,90*16);ey_=CLAMP(ey_,-30*16,60*16);
+      d16-=d16>400*16?44:34;dist=d16>>4;
+      if(say)say--;if(!say&&t>150&&dist>160){if(ey_>14*16){SFX(0,v_high,256);say=150;}else if(ey_<-10*16){SFX(0,v_low,256);say=120;}}
+      textline=dist>120&&bannert==0?(ey_>9*16?"HIGH. EASE DOWN":ey_<-8*16?"LOW. PULL UP":ABS(ex_)>14*16?(ex_>0?"COME RIGHT":"COME LEFT"):"ON THE BALL"):0;
+      if(dist<=78){int ax=ABS(ex_),ay=ABS(ey_);textline=0;
+        if(ax<16*16&&ay<12*16){int g=ax+ay;done=1;grade=g<8*16?3:g<16*16?2:1;shake=26;flashw=3;SFX(2,hit,256);SFX(0,v_trap,256);SFX(3,whoosh,256);banner=g<8*16?"3 WIRE. PERFECT":g<16*16?"2 WIRE. GOOD":"TRAPPED";score+=g<8*16?10000:g<16*16?6000:3000;if(g<16*16&&lives<5)lives++;bannert=200;}
+        else if(tries++<1){banner="BOLTER. GO AROUND";bannert=110;SFX(0,v_bolter,256);d16=1300*16;ex_=(rnd(2)?40:-40)*16;ey_=24*16;bright=12;}
+        else{done=60;banner="DIVERTED";bannert=150;}}}
+    else{spd=spd>400?spd-400:0;if(done<60)spd=MAX(0,7*256-done*90);engvol=60;if(++done>140){bright=(done-140)/2;if(done>172)break;}}
+    T.score=score;render();if(done){H=H;}wait_flip(1);
+  }
+  mission=0;clear_all();
+  if(grade){static const char*const g[3]={"TRAPPED","GOOD TRAP","PERFECT TRAP"};
+    show_picture(a_deck);engvol=0;for(int i=-16;i<0;i++){bright=i;no=0;wait_flip(0);}bright=0;
+    for(int t=0;t<260;t++){readkeys();no=0;bigc(8,g[grade-1]);text(70,146,"SCORE");num(120,146,score,7);wait_flip(0);if(t>40&&hit&&!T.bot)break;}
+    fade(0,-16);}
+  stage=keep;gfx_init();
+}
 static int sector;
 static int run_title(void){
   T.state=0;engvol=0;no=0;show_picture(a_title);music(M_TITLE);wait_flip(0);
@@ -511,16 +684,23 @@ static int run_stage(void){
     enemies();if(hull>0&&!out)set_pieces();
     if((stage==2||stage==7)&&!out&&rnd(420)==0&&!bright){bright=11;SFX(2,bigboom,110);}
     /* wave director */
+    if(wave==-1&&T.bot>>2)wave=(T.bot>>2)-2;   /* test hook: start at a later wave */
     if(wt>0)wt--;
-    if(!out&&hull>0&&wt==0&&(alive==0||(!boss&&wave>=0&&alive<=1))){
-      wave++;const u8*p=&plan[stage][wave*2];
-      if(*p==255){if(alive){wave--;}else{out=1;banner="CLEAR!";bannert=170;music(M_CLEAR);SFX(0,v_clear,230);score+=1000*(stage+1)+ammo*20;}}
+    if(!out&&hull>0){ground_run();if(!grun&&gtot&&!gnd_left()){int pc=ghit*100/gtot;score+=ghit*50;if(pc>=75){score+=2000;ammo=MIN(ammo+15,99);banner="TARGETS DOWN";}else banner="RUN COMPLETE";bannert=90;gtot=0;}}
+    if(!out&&hull>0&&wt==0&&!grun&&!gtot&&(alive==0||(!boss&&wave>=0&&alive<=1))){
+      wave++;const u8*p=&plan[stage][wave*3];int slot=0;
+      if(*p==END){if(alive){wave--;}else{out=1;boss=0;banner="CLEAR!";bannert=170;music(M_CLEAR);SFX(0,v_clear,230);score+=1000*(stage+1)+ammo*20;}}
       else{
-        if(!boss&&wave>0&&wave!=lastset&&*p!=BOSS&&hull>0){
+        int big=*p==BOSS||*p==HEAVY;
+        if(big&&alive){wave--;goto nospawn;}
+        if(!boss&&wave>0&&wave!=lastset&&!big&&*p!=GROUND){
           if(stage!=6&&wave%4==2){lastset=wave--;slalom=330;wt=400;banner="LOW PASS";bannert=90;SFX(0,warn,200);goto nospawn;}
           if(wave%4==0&&!sixcool&&!six){lastset=wave;six=1;sixok=0;banner="CHECK SIX!";bannert=80;SFX(0,v_break,256);}}
-        if(*p==BOSS){if(alive){wave--;goto nospawn;}boss=1;music(M_BOSS);SFX(0,v_boss,240);banner="ENEMY ACE";bannert=110;clear_all();}
-        for(int i=0;i<p[1];i++)spawn(p[0],i,p[1]);wt=boss?60:150;}
+        slot=slot_for(p[2]);if(slot<0){wave--;goto nospawn;}
+        if(*p==GROUND){grun=p[1];gnext=60;gtot=ghit=0;banner="STRIKE RUN";bannert=100;SFX(0,v_ground,256);wt=60;goto nospawn;}
+        if(big&&!boss){boss=1;music(M_BOSS);}
+        if(big){static const char*const bn[4]={"SEA MONSTER","IRON MULE","THE BEAR","WHITE SWAN"};if(*p==BOSS)SFX(0,v_boss,240);else SFX(0,v_heavy,256);banner=*p==BOSS?"ENEMY ACE":bn[p[2]-LUN];bannert=110;}
+        if(*p==HEAVY)spawn_heavy(p[2]);else for(int i=0;i<p[1];i++)spawn(p[0],i,p[1],slot);wt=boss?60:150;}
       nospawn:;
     }
     if(out){keys|=K_R;out++;spd+=(20*256-spd)>>5;if(out>150){bright=(out-150)/2;if(out>182)return 1;}}
@@ -545,7 +725,8 @@ int main(void){
       int r=run_stage();
       if(r<0)break;
       if(score>hiscore&&!demo)hiscore=score;
-      if(r){stage++;hull=4;if(stage==8){
+      if(r){hull=4;if(!demo){if(stage==2||stage==5)run_refuel();if(stage==3||stage==7)run_landing();}
+        stage++;if(stage==8){
           show_picture(a_ending);music(M_ENDING);engvol=0;save();for(int i=-16;i<0;i++){bright=i;no=0;wait_flip(0);}bright=0;
           for(int t=0;t<1500;t++){readkeys();no=0;bigc(8,"SKIES CLEAR");textc(30,"THE GATE IS DOWN. COME HOME.");text(70,140,"SCORE");num(120,140,score,7);wait_flip(0);if(t>120&&hit)break;}
           fade(0,-16);break;}

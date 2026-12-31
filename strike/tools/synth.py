@@ -80,7 +80,7 @@ def sfx():
     # seamless engine loop: harmonics on the loop frequency + circular noise
     n=S2//2; t=np.arange(n)/S2; fz=np.fft.rfft(r.randn(n)); fr=np.fft.rfftfreq(n,1/S2); fz*=1/(1+(fr/420)**2)*(fr>50); nz=np.fft.irfft(fz,n); nz/=nz.std()
     out['engine']=np.tanh(.5*nz+.18*np.sin(2*np.pi*98*t)+.12*np.sin(2*np.pi*196*t+1))*.8
-    for k,txt in(('v_lock','Missile, away!'),('v_break','Break! Break!'),('v_clear','Sector clear!'),('v_go','Red line, go!'),('v_boss','Ace, in bound!'),('v_down','I am hit!')):
+    for k,txt in(('v_lock','Missile, away!'),('v_break','Break! Break!'),('v_clear','Sector clear!'),('v_go','Red line, go!'),('v_boss','Ace, in bound!'),('v_down','I am hit!'),('v_ground','Ground targets, a head!'),('v_tank','Tanker, in sight.'),('v_contact','Contact! Hold it there.'),('v_full','Tanks full. Good luck!'),('v_ball','Call the ball.'),('v_high','Too high!'),('v_low','Too low! Power!'),('v_trap','Good trap! Welcome aboard.'),('v_bolter','Bolter! Bolter!'),('v_heavy','Heavy, dead a head!')):
         p='/tmp/_v.wav'; subprocess.run(['espeak-ng','-v','en-us+m3','-s','175','-p','38','-w',p,txt],check=True)
         import wave; w=wave.open(p); a=np.frombuffer(w.readframes(w.getnframes()),np.int16)/32768; sr=w.getframerate(); m=int(len(a)*S2/sr); a=np.interp(np.arange(m)*sr/S2,np.arange(len(a)),a)
         nzr=np.where(np.abs(a)>.01)[0]; a=a[nzr[0]:nzr[-1]]; a=np.tanh(F(a,[350,3600],'band')*9)*.9+.03*r.randn(len(a)); out[k]=a
