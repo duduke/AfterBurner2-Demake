@@ -182,8 +182,8 @@ def score():
         for s,k in o['drum']: R[s,3]=max(R[s,3],pr[k]) if k!='k' or R[s,3]!=5 else 5
         b,a=put(f'SONG{len(off)}',R.tobytes()); off.append((b,a,N,int(round(o['step']*59.7275*256)),0,o['once']))
     # music directory: converter/core.js finds it by its tag, so keep the two in step (layout in converter/README.md)
-    H.append('typedef struct{uint16_t bank,addr,rows,step,loop;uint8_t flags;}Song;\ntypedef struct{char tag[8];uint8_t kind,slots;uint16_t size;uint32_t pool,spare;Song s[13];}MusicDir; extern const MusicDir music_dir;')
-    tag=','.join(f"'{c}'" for c in songs.DIR_TAG); C.append(f'const MusicDir music_dir={{{{{tag}}},{1 if CGB else 2},13,11,{pool}ul,0,{{'+','.join('{%d,%d,%d,%d,%d,%d}'%off[i] for i in songs.SLOTS)+'}};')
+    H.append('typedef struct{uint16_t bank,addr,rows,step,loop;uint8_t flags,blocks; uint16_t lbank;}Song;\ntypedef struct{char tag[8];uint8_t kind,slots;uint16_t size;uint32_t pool,spare;Song s[13];}MusicDir; extern const MusicDir music_dir;')
+    tag=','.join(f"'{c}'" for c in songs.DIR_TAG); C.append(f'const MusicDir music_dir={{{{{tag}}},{1 if CGB else 2},13,14,{pool}ul,0,{{'+','.join('{%d,%d,%d,%d,%d,%d,0,0}'%off[i] for i in songs.SLOTS)+'}};')
     C0.append(len(C)); arr('freqs',[0,0]+[max(0,min(2047,int(round(2048-131072/(440*2**((n+23-69)/12)))))) for n in range(2,96)],'uint16_t'); C0[0]=C.pop()
 
 # ---- HUD font (BG tiles): 2 = face, 3 = shade ---------------------------------------------------------------

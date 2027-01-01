@@ -21,16 +21,18 @@ __asm
 	ld	(_isr_ram+2),a
 	ld	a,#0x08
 	ldh	(_STAT_REG+0),a
-	xor	a
+	ldh	a,(_IF_REG+0)
+	and	#0xFD                  /* only this request: the music timer may be waiting too */
 	ldh	(_IF_REG+0),a
 	pop	af
 	reti
 __endasm;
 }
 static const uint8_t isr_code[]={0xF5,0xE5, 0x21,0,0xD8, 0x3E,0, 0x86, 0xE0,0x42, 0x24, 0x7E, 0xE0,0x43, 0x26,0xD0, 0x7E, 0xE0,0x47, 0x7D, 0x3C, 0xEA,0,0, 0xFE,0, 0x28,3, 0xE1, 0xF1, 0xD9,
-  /* last line: HUD palette, back to waiting for next frame */ 0x3E,0xE4, 0xE0,0x47, 0xAF, 0xE0,0x41, 0xE0,0x0F, 0xE1, 0xF1, 0xD9};
+  /* last line: HUD palette, back to waiting for next frame */ 0x3E,0xE4, 0xE0,0x47, 0xAF, 0xE0,0x41, 0x21,0x0F,0xFF, 0xCB,0x8E, 0xE1, 0xF1, 0xD9};
 /*        0    1     2  3 4     5   6  7     8  9     10    11    12 13    14 15    16    17 18    19    20    21 22 23  24 25  26 27  28    29    30 */
 ISR_VECTOR(VECTOR_STAT, isr_ram)
+void pcm_isr(void); ISR_VECTOR(VECTOR_TIMER, pcm_isr)
 void vcopy(uint8_t b,uint16_t s,uint16_t d,uint16_t n){const uint8_t*p=(const uint8_t*)s;uint8_t*q=(uint8_t*)d;SWITCH_ROM(b);while(n--)*q++=*p++;GO1();}
 /* VBlank upload, first thing in the interrupt: queued HUD cells, then either vn tiles (straight-line pops, 72 cycles each)
  * or two 20-cell map rows. The main loop only prepares the parameters, so nothing here is spent on arithmetic. */
@@ -158,6 +160,9 @@ __asm
 	ld	a,(_c_lim)
 	cp	c
 	jr	c,9$
+	ldh	a,(_IF_REG+0)
+	and	#4                     /* a music block is due: step out and let it in */
+	jr	nz,9$
 2$:	ldh	a,(_STAT_REG+0)
 	and	#3
 	jr	nz,2$
@@ -215,6 +220,9 @@ __asm
 	ld	a,(_c_lim)
 	cp	c
 	jr	c,9$
+	ldh	a,(_IF_REG+0)
+	and	#4                     /* a music block is due: step out and let it in */
+	jr	nz,9$
 	ld	c,#2
 2$:	ldh	a,(_STAT_REG+0)
 	and	#3
@@ -264,6 +272,7 @@ void pump(void){
 static void early(void){ c_lim=hy+6; while(LY_REG>=144||LY_REG==0); pump(); }
 /* runs inside the VBlank interrupt, so the floor stays up even if a game frame takes too long */
 FN void arm(void) NONBANKED {
+  pcm_sync();
   if(!world)return;
   upload();
   if(rpub){ if(rpub==2){rlc=0;rv_on=0;LCDC_REG=0xE7&~0x10;}

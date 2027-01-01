@@ -12,7 +12,7 @@ int main(int n,char**v){
   int cgb=strstr(v[1],".gbc")!=0; GB_gameboy_t*g=GB_init(GB_alloc(),cgb?GB_MODEL_CGB_E:GB_MODEL_DMG_B); char p[300];
   snprintf(p,300,"%s/%s_boot.bin",getenv("BOOT")?getenv("BOOT"):"/opt/kit/SameBoy/build/bin/BootROMs",cgb?"cgb":"dmg"); if(GB_load_boot_rom(g,p))return 2;
   if(GB_load_rom(g,v[1]))return 3; GB_set_rgb_encode_callback(g,enc);GB_set_pixels_output(g,px);GB_set_vblank_callback(g,vbl);GB_debugger_set_disabled(g,true);
-  GB_set_color_correction_mode(g,GB_COLOR_CORRECTION_DISABLED);
+  GB_set_turbo_mode(g,true,true); GB_set_color_correction_mode(g,GB_COLOR_CORRECTION_DISABLED);
   if(getenv("WAV")){wav=fopen(getenv("WAV"),"wb");GB_set_sample_rate(g,32768);GB_apu_set_sample_callback(g,smp);}
   FILE*raw=getenv("RAW")?fopen(getenv("RAW"),"wb"):0; int every=getenv("EVERY")?atoi(getenv("EVERY")):1,from=getenv("FROM")?atoi(getenv("FROM")):0;
   static unsigned long pr[65536]; const char*prof=getenv("PROF"); /* PROF=file: cycles spent at each address from frame FROM on */

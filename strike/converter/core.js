@@ -9,9 +9,9 @@ const KIND={gba:0,gbc:1,gb:2};
 
 /* ================= signal helpers ================= */
 /** windowed-sinc resampler */
-function resample(x,from,to){
-  if(from===to)return x;
-  const n=Math.floor(x.length*to/from),o=new Float32Array(n),r=from/to,fc=Math.min(1,to/from)*.94,W=Math.ceil(16/fc),Q=256,tab=new Float32Array((W+1)*Q+2);
+function resample(x,from,to,band=Infinity){ /* band: keep only what a rate this low could carry */
+  if(from===to&&band>=from)return x;
+  const n=Math.floor(x.length*to/from),o=new Float32Array(n),r=from/to,fc=Math.min(1,to/from,band/from)*.94,W=Math.ceil(16/fc),Q=256,tab=new Float32Array((W+1)*Q+2);
   for(let i=0;i<tab.length;i++){const t=i/Q,a=Math.PI*t*fc,w=t<W?.5+.5*Math.cos(Math.PI*t/W):0;tab[i]=(i?Math.sin(a)/a:1)*fc*w;}
   for(let i=0;i<n;i++){const p=i*r,c=Math.floor(p),f=p-c;let s=0;
     for(let k=Math.max(-W+1,-c),e=Math.min(W,x.length-1-c);k<=e;k++){const d=Math.abs(k-f)*Q,j=d|0;s+=x[c+k]*(tab[j]+(tab[j+1]-tab[j])*(d-j));}
@@ -70,6 +70,40 @@ function toPcm(src,sr,spf,o={}){
   }
   const at=o.loop>0?Math.round((o.loop-c.from)*hz/block)*block:0;
   return {pcm,spf,loop:Math.max(0,at<n?at:0)};
+}
+
+/* ================= Game Boy and Color: 4-bit recordings =================
+ * The wave channel plays 32 samples a block and 5, 6 or 8 blocks a frame. When each block starts, and how long the channel is
+ * silent while it is loaded, is fixed by the players in gb/music.c; samples are taken from the recording at exactly the moments
+ * at which they will sound. start: clocks from the frame's first block; per: clocks a sample; gap: clocks of silence. */
+const FRAME=70224,every=(n,b)=>Array.from({length:n},(_,i)=>i*b),line=l=>Math.round(l*456);
+const WAVE={
+  1:{8:{per:274,gap:184,start:every(8,8768)},6:{per:366,gap:184,start:every(6,11712)},5:{per:438,gap:184,start:every(5,14016)}},
+  2:{5:{per:438,gap:368,start:[0,31,62,93,124].map(line)}}};
+const BLOCKS={1:[8,6,5],2:[5]},waveRate=blocks=>16*blocks*FPS;   /* bytes a second */
+/** kind 1 = Color, 2 = Game Boy -> {wave:Uint8Array, blocks, loop (bytes)} */
+function toWave(src,sr,kind,blocks,o={}){
+  const c=cut(src,sr,o),W=WAVE[kind][blocks],fs=4194304/W.per,hz=fs*4,y=resample(c.x,sr,hz,fs),n=y.length;
+  /* keep the level nearly constant: sixteen steps leave no room for quiet passages */
+  let hp=0,px=0,rms=0;const k=1-2*Math.PI*60/hz;for(let i=0;i<n;i++){const v=y[i];hp=k*(hp+v-px);px=v;y[i]=hp;rms+=hp*hp;}rms=Math.sqrt(rms/n)||1;
+  let e=1,lp=0;const slow=1-Math.exp(-1/(hz*.15)),pre=1-Math.exp(-2*Math.PI*2800/hz);
+  for(let i=0;i<n;i++){let v=y[i]/rms;e+=(v*v-e)*slow;v*=Math.min(3,Math.pow(1/(Math.sqrt(e)+.02),.6));lp+=(v-lp)*pre;y[i]=v+.8*(v-lp);}
+  const some=new Float32Array(Math.ceil(n/7));for(let i=0;i<n;i+=7)some[i/7]=Math.abs(y[i]);const top=pct(some,.985)||1,lim=Math.tanh(1.1);
+  const at=t=>{const p=t*hz/4194304,i=p|0,f=p-i;return i+1<n?Math.tanh((y[i]*(1-f)+y[i+1]*f)/top*1.1)/lim*7.5:0;};
+  const frames=Math.max(1,Math.round(n/hz*FPS)),wave=new Uint8Array(frames*16*blocks);let err=0,q=0,w=0;
+  for(let f=0;f<frames;f++)for(const s of W.start){const t=f*FRAME+s;
+    for(let i=0;i<32;i++){const want=at(t+W.gap+(i+.5)*W.per),p=Math.max(0,Math.min(15,Math.round(want-.7*err+7.5)));
+      if(i)q=p-7.5;                                      /* the first sample of a block is still the last one of the block before */
+      err=Math.max(-2,Math.min(2,.3*err+q-want));wave[w>>1]|=i&1?p:p<<4;w++;}}
+  const lf=o.loop>0?Math.round((o.loop-c.from)*FPS):0;
+  return {wave,blocks,kind,loop:lf>0&&lf<frames-1?lf*16*blocks:0};
+}
+/** what comes out of the wave channel, for listening before building */
+function previewWave(s){
+  const W=WAVE[s.kind][s.blocks],sr=32768,x=new Float32Array(Math.floor(s.wave.length/(16*s.blocks)*FRAME/128));let q=0,w=0;
+  for(let f=0;w<s.wave.length;f++)W.start.forEach((a,j)=>{const t=f*FRAME+a,end=f*FRAME+(j+1<W.start.length?W.start[j+1]:FRAME);
+    for(let i=Math.ceil((t+W.gap)/128),e=Math.min(x.length,Math.ceil(end/128));i<e;i++){const m=Math.floor((i*128-t-W.gap)/W.per),b=s.wave[w+((m&31)>>1)];if(m)q=((m&1?b&15:b>>4)-7.5)/7.5;x[i]=q*.8;}w+=16;});
+  return {x,sr};
 }
 
 /* ================= Game Boy and Color: four-voice arrangement =================
@@ -242,23 +276,27 @@ function openRom(b){
   for(let p=0,e=Math.min(b.length-32,1<<18);p<e&&i<0;p++)if(b[p]===82&&String.fromCharCode(...b.subarray(p,p+8))===TAG)i=p;
   if(i<0)throw new Error('This is not a Redline Strike game file, or it is from before custom music was added.');
   const kind=b[i+8],n=b[i+9],sz=V.getUint16(i+10,true),gba=kind===0;let pool=V.getUint32(i+12,true);if(gba)pool-=0x08000000;
-  if(kind>2||n!==SLOTS.length||sz!==(gba?16:11)||pool>b.length)throw new Error('This game file needs a different version of the converter.');
+  if(kind>2||n!==SLOTS.length||sz!==(gba?16:14)||pool>b.length)throw new Error('This game file and this converter are from different versions. Use the ones that came together.');
   const slots=[];for(let k=0;k<n;k++){const p=i+20+k*sz;
     if(gba){const at=V.getUint32(p,true)-0x08000000,len=V.getUint32(p+4,true);slots.push({data:b.slice(at,at+len),loop:V.getUint32(p+8,true),spf:V.getUint16(p+12,true),once:V.getUint16(p+14,true),key:at});}
-    else{const g=j=>V.getUint16(p+j,true),at=g(0)*16384+(g(2)&0x3fff);slots.push({data:b.slice(at,at+g(4)*4),step:g(6),loop:g(8),flags:b[p+10],key:at});}}
+    else{const g=j=>V.getUint16(p+j,true),at=g(0)*16384+(g(2)&0x3fff),to=(bk,ad)=>bk*16384+ad-0x4000;if(b[p+10]&4){slots.push({data:b.slice(at,to(g(6),g(4))),blocks:b[p+11],loop:to(g(12),g(8))-at,flags:b[p+10],key:at});continue;}slots.push({data:b.slice(at,at+g(4)*4),step:g(6),loop:g(8),flags:b[p+10],key:at});}}
   return {bytes:b,kind,dir:i,sz,pool,slots};
 }
-/** new = {slot: toPcm() result} on Advance, {slot: {rows,step,loop}} on the others. Songs that no slot uses any more are dropped */
+/** new = {slot: toPcm() result} on Advance, {slot: toWave() result or {rows,step,loop}} on the others. Songs that no slot uses any more are dropped */
 function build(rom,fresh){
-  const gba=rom.kind===0,parts=[],seen=new Map();let at=rom.pool;const max=gba?32<<20:4<<20,slots=[];
+  const gba=rom.kind===0,parts=[],seen=new Map();let at=rom.pool;const max=gba?32<<20:rom.kind===1?8<<20:4<<20,slots=[];
   rom.slots.forEach((old,k)=>{
     const n=fresh[k];let e;
     if(!n)e={...old};else if(gba)e={data:new Uint8Array(n.pcm.buffer,n.pcm.byteOffset,n.pcm.length),loop:n.loop,spf:n.spf,once:ONCE.has(k)?1:0,key:n};
+    else if(n.wave)e={data:n.wave,blocks:n.blocks,loop:n.loop,flags:(ONCE.has(k)?1:0)|4,key:n};
     else e={data:n.rows,step:n.step,loop:n.loop,flags:(ONCE.has(k)?1:0)|2,key:n};
     if(!e.data.length)throw new Error('Empty song.');
-    if(!gba&&e.data.length>4*16384)throw new Error(SLOTS[k]+': this song is too long for the Game Boy versions. Set an end point.');
-    if(!seen.has(e.key)){if(gba)at=(at+15)&~15;else if(at%16384+e.data.length>16384)at=Math.ceil(at/16384)*16384;seen.set(e.key,at);parts.push([at,e.data]);at+=e.data.length;}
-    e.at=seen.get(e.key);slots.push(e);});
+    const wave=!gba&&e.flags&4;if(!gba&&!wave&&e.data.length>4*16384)throw new Error(SLOTS[k]+': this song is too long for the Game Boy versions. Set an end point.');
+    e.wave=wave;slots.push(e);});
+  /* four-voice songs go first: their player only reaches the first 4 MB */
+  for(const e of gba?slots:[...slots.filter(e=>!e.wave),...slots.filter(e=>e.wave)]){
+    if(!seen.has(e.key)){if(gba||e.wave)at=(at+15)&~15;else if(at%16384+e.data.length>16384)at=Math.ceil(at/16384)*16384;seen.set(e.key,at);parts.push([at,e.data]);at+=e.data.length;}
+    e.at=seen.get(e.key);}
   if(gba)at+=64;
   if(at>max)throw Object.assign(new Error('The music does not fit in the cartridge.'),{over:at-max});
   let size=at;if(!gba){size=32768;while(size<at)size*=2;}
@@ -266,7 +304,8 @@ function build(rom,fresh){
   const V=new DataView(b.buffer);
   slots.forEach((e,k)=>{const p=rom.dir+20+k*rom.sz;
     if(gba){V.setUint32(p,e.at+0x08000000,true);V.setUint32(p+4,e.data.length,true);V.setUint32(p+8,e.loop,true);V.setUint16(p+12,e.spf,true);V.setUint16(p+14,e.once,true);}
-    else{V.setUint16(p,e.at>>14,true);V.setUint16(p+2,0x4000|e.at&0x3fff,true);V.setUint16(p+4,e.data.length/4,true);V.setUint16(p+6,e.step,true);V.setUint16(p+8,e.loop,true);b[p+10]=e.flags;}});
+    else if(e.flags&4){const ad=(o,a)=>{V.setUint16(a,0x4000|o&0x3fff,true);return o>>14;},end=e.at+e.data.length;V.setUint16(p,ad(e.at,p+2),true);V.setUint16(p+6,ad(end,p+4),true);V.setUint16(p+12,ad(e.at+e.loop,p+8),true);b[p+10]=e.flags;b[p+11]=e.blocks;}
+    else{V.setUint16(p+11,0,true);V.setUint16(p+12,0,true);V.setUint16(p,e.at>>14,true);V.setUint16(p+2,0x4000|e.at&0x3fff,true);V.setUint16(p+4,e.data.length/4,true);V.setUint16(p+6,e.step,true);V.setUint16(p+8,e.loop,true);b[p+10]=e.flags;}});
   if(!gba){b[0x148]=Math.log2(size/32768);let x=0;for(let i=0x134;i<0x14d;i++)x=x-b[i]-1&255;b[0x14d]=x;b[0x14e]=b[0x14f]=0;let s=0;for(let i=0;i<size;i++)s+=b[i];b[0x14e]=s>>8&255;b[0x14f]=s&255;}
   return b;
 }
@@ -276,6 +315,16 @@ function pickRate(rom,seconds,replaced){
   const room=(32<<20)-rom.pool-64-[...kept.values()].reduce((a,b)=>a+b,0),need=spf=>seconds.reduce((a,s)=>a+s*rateHz(spf)+spf*2+16,0);
   const spf=RATES.find(r=>need(r)<=room);return {spf:spf||0,room:room/rateHz(RATES[RATES.length-1]),fullRoom:room/rateHz(RATES[0])};
 }
-return {SLOTS,ONCE,KIND,FPS,RATES,rateHz,resample,cut,toPcm,transcribe,parseMidi,arrange,preview,openRom,build,pickRate};
+/** 4-bit recordings on Color and Game Boy: the best quality at which every tune plays in full or for at least 90 seconds, or else the lowest.
+ * seconds: one length per different recording; songs: number of new four-voice songs. cap: tunes longer than this have to be cut */
+function pickBlocks(rom,seconds,songs,replaced){
+  const kept=new Map();rom.slots.forEach((s,k)=>{if(!replaced.has(k))kept.set(s.key,s.data.length+(s.blocks?16:16384));});
+  const max=rom.kind===1?8<<20:4<<20,free=max-rom.pool-songs*65536-[...kept.values()].reduce((a,b)=>a+b,0)-seconds.length*1024;let best;
+  for(const blocks of BLOCKS[rom.kind]){const room=Math.max(0,free/waveRate(blocks));let left=room,cap=Infinity;
+    [...seconds].sort((a,b)=>a-b).some((s,i,a)=>{const share=left/(a.length-i);if(s>share){cap=share;return true;}left-=s;});
+    best={blocks:cap<5?0:blocks,cap,room};if(cap>=90)break;}
+  return best;
+}
+return {SLOTS,ONCE,KIND,FPS,RATES,rateHz,resample,cut,toPcm,toWave,previewWave,BLOCKS,waveRate,transcribe,parseMidi,arrange,preview,openRom,build,pickRate,pickBlocks};
 })();
 if(typeof module!=='undefined')module.exports=MC;

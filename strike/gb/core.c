@@ -344,7 +344,7 @@ void game_frame(void){
   static uint8_t last;
   uint8_t v;
 #ifdef CGB
-  v=(uint8_t)sys_time; while((uint8_t)sys_time==v); v=(uint8_t)sys_time; /* a late frame waits for the next real VBlank */
+  v=(uint8_t)sys_time; while((uint8_t)sys_time==v)pcm_idle(); v=(uint8_t)sys_time; /* a late frame waits for the next real VBlank */
   if((uint8_t)(v-last)!=1){late_frames++;t_vbl+=(uint8_t)(v-last);}else t_vbl++; last=v;
 #else
   /* The interrupt owns the display, so a frame that ran long is made up straight away and the game never slows down */

@@ -10,7 +10,7 @@ uint8_t tvb; uint16_t bgp_[32],obp_[32];
 void vcopy(uint8_t b,uint16_t s,uint16_t d,uint16_t n){const uint8_t*p=(const uint8_t*)s;uint8_t*q=(uint8_t*)d;SWITCH_ROM(b);while(n--)*q++=*p++;GO1();}
 static uint8_t c_bank,c_vbk; volatile uint8_t c_n; static uint16_t c_src,c_dst;
 static void ride(void) NONBANKED { if(c_n){ while(!(HDMA5_REG&0x80)); SWITCH_ROM(c_bank); VBK_REG=c_vbk; DMA(c_src,c_dst,c_n); c_n=0; } }
-void plat_init(void){cpu_fast();SHOW_BKG;LYC_REG=25;add_LCD(ride);STAT_REG=0x40;set_interrupts(VBL_IFLAG|LCD_IFLAG);}
+void plat_init(void){cpu_fast();SHOW_BKG;LYC_REG=25;add_LCD(ride);add_VBL(pcm_sync);STAT_REG=0x40;set_interrupts(VBL_IFLAG|LCD_IFLAG);}
 void plat_vbl(void){
   uint8_t back;
   if(flip){front^=1;flip=0;t_flips++;}
@@ -27,7 +27,7 @@ void plat_vbl(void){
   if(plpend){ jet:; uint8_t i; uint16_t d; VBK_REG=0; plbuf^=1; for(i=0;i<12;i++)plat[i]=platn[i]; d=plbuf?0x8180:0x8000; SWITCH_ROM(pbank_); DMA(paddr,d,0x80|23); plpend=0; if(xmode==2)c_n=0x80|(uint8_t)(xn-85); }
   tvb=LY_REG;
 }
-void plat_sync(void){while(c_n);while(!(HDMA5_REG&0x80));VBK_REG=0;}
+void plat_sync(void){while(c_n)pcm_idle();while(!(HDMA5_REG&0x80))pcm_idle();VBK_REG=0;}
 uint8_t sw_bank[96],sm_bank[18],sw_n[9]; uint16_t sw_addr[96],sm_addr[18];
 void plat_plan(void){
   static uint8_t lastb,sw; uint8_t back=front^1,w=(wang<<1)|wmir,a,p;
